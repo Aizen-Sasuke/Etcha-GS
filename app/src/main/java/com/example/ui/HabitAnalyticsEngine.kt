@@ -8,7 +8,6 @@ import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
-import java.time.format.TextStyle
 import java.time.temporal.ChronoUnit
 import java.util.Locale
 
@@ -75,6 +74,20 @@ object HabitAnalyticsEngine {
 
     private val MOOD_REGEX = Regex("\\[MOOD:([^\\]]+)\\]")
     private val MONTH_YEAR_FMT = DateTimeFormatter.ofPattern("MMM yyyy", Locale.US)
+    private val WEEK_LABEL_FMT = DateTimeFormatter.ofPattern("MMM d", Locale.US)
+    private val ISO_FMT = DateTimeFormatter.ISO_LOCAL_DATE
+
+    private val DAY_NAMES = arrayOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
+    private val SHORT_MONTHS = arrayOf(
+        "Jan", "Feb", "Mar", "Apr", "May", "Jun",
+        "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"
+    )
+    private val TOD_META = listOf(
+        "Morning" to "🌅",
+        "Afternoon" to "☀️",
+        "Evening" to "🌙",
+        "Night" to "🦉"
+    )
 
     fun build(
         entries: List<HabitEntry>,
@@ -85,51 +98,52 @@ object HabitAnalyticsEngine {
         val currentYear = today.year
         val currentMonthYm = YearMonth.from(today)
 
-        val parsedEntries = entries.mapNotNull { entry ->
-            val date = try {
-                LocalDate.parse(entry.dateString)
-            } catch (_: Exception) {
-                null
-            }
-            date?.let { it to entry }
-        }
-
-        val loggedDayKeys = HashSet<String>()
+        val loggedDayKeys = HashSet<String>((entries.size * 4) / 3 + 1)
         val monthCountsAll = HashMap<YearMonth, Int>()
         val monthCountsYear = HashMap<YearMonth, Int>()
         val dowAll = IntArray(8)
         val dowYear = IntArray(8)
-        val dayCountsByDate = HashMap<LocalDate, Int>()
+        val dayCountsByDate = HashMap<LocalDate, Int>((entries.size * 4) / 3 + 1)
         val moodCounts = LinkedHashMap<String, Int>()
         val todCounts = IntArray(4) // 0=Morning, 1=Afternoon, 2=Evening, 3=Night
         val yearTotals = HashMap<Int, Int>()
 
+        var parsedCount = 0
         var totalCount = 0
         var minDate: LocalDate? = null
         var maxDate: LocalDate? = null
         val currentMonthDates = HashSet<LocalDate>()
 
-        for ((date, entry) in parsedEntries) {
+        for (entry in entries) {
+            val date = try {
+                LocalDate.parse(entry.dateString, ISO_FMT)
+            } catch (_: Exception) {
+                null
+            } ?: continue
+
+            parsedCount++
             loggedDayKeys.add(entry.dateString)
             totalCount += entry.count
             if (minDate == null || date.isBefore(minDate)) minDate = date
             if (maxDate == null || date.isAfter(maxDate)) maxDate = date
 
-            val ym = YearMonth.from(date)
+            val ym = YearMonth.of(date.year, date.monthValue)
             monthCountsAll[ym] = (monthCountsAll[ym] ?: 0) + entry.count
-            dowAll[date.dayOfWeek.value] += entry.count
+            val dowVal = date.dayOfWeek.value
+            dowAll[dowVal] += entry.count
             dayCountsByDate[date] = (dayCountsByDate[date] ?: 0) + entry.count
             yearTotals[date.year] = (yearTotals[date.year] ?: 0) + entry.count
 
             if (date.year == currentYear) {
                 monthCountsYear[ym] = (monthCountsYear[ym] ?: 0) + entry.count
-                dowYear[date.dayOfWeek.value] += entry.count
+                dowYear[dowVal] += entry.count
             }
             if (ym == currentMonthYm && entry.count > 0) {
                 currentMonthDates.add(date)
             }
 
-            entry.notes?.let { note ->
+            val note = entry.notes
+            if (note != null && note.contains("[MOOD:")) {
                 val match = MOOD_REGEX.find(note)
                 val emoji = match?.groupValues?.get(1)?.trim()
                 if (!emoji.isNullOrBlank()) {
@@ -157,12 +171,12 @@ object HabitAnalyticsEngine {
             "${minDate.format(MONTH_YEAR_FMT)} – ${maxDate.format(MONTH_YEAR_FMT)}"
         } else "No range logged"
 
-        val avgPerMonth = if (parsedEntries.isEmpty()) 0.0 else {
+        val avgPerMonth = if (parsedCount == 0) 0.0 else {
             val months = (totalSpanDays / 30.4).coerceAtLeast(1.0)
             totalCount / months
         }
 
-        val avgSubtitle = if (parsedEntries.isEmpty() || totalCount == 0) {
+        val avgSubtitle = if (parsedCount == 0 || totalCount == 0) {
             "No logs recorded"
         } else {
             val ratio = totalSpanDays.toDouble() / totalCount.toDouble()
@@ -172,39 +186,40 @@ object HabitAnalyticsEngine {
         val trendAll = buildMonthlyTrend(monthCountsAll, minDate, today)
         val trendYear = buildMonthlyTrend(monthCountsYear, minDate?.takeIf { it.year == currentYear }, today, forceSixMonths = true)
 
-        val dayNames = listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
-        val dayOfWeekAll = dayNames.mapIndexed { idx, name -> DayOfWeekStat(name, dowAll[idx + 1]) }
-        val dayOfWeekYear = dayNames.mapIndexed { idx, name -> DayOfWeekStat(name, dowYear[idx + 1]) }
+        val dayOfWeekAll = ArrayList<DayOfWeekStat>(7)
+        val dayOfWeekYear = ArrayList<DayOfWeekStat>(7)
+        for (idx in 0 until 7) {
+            val name = DAY_NAMES[idx]
+            dayOfWeekAll.add(DayOfWeekStat(name, dowAll[idx + 1]))
+            dayOfWeekYear.add(DayOfWeekStat(name, dowYear[idx + 1]))
+        }
 
         val weeklyConsistency = buildWeeklyConsistency(dayCountsByDate, tracker, today, weeksBack = 12)
 
         val totalMoods = moodCounts.values.sum().coerceAtLeast(1)
-        val moodBreakdown = moodCounts.entries
-            .sortedByDescending { it.value }
-            .take(5)
-            .map { (emoji, cnt) ->
-                MoodStat(emoji = emoji, count = cnt, fraction = cnt.toFloat() / totalMoods.toFloat())
-            }
+        val moodBreakdown = if (moodCounts.isEmpty()) emptyList() else {
+            moodCounts.entries
+                .sortedByDescending { it.value }
+                .take(5)
+                .map { (emoji, cnt) ->
+                    MoodStat(emoji = emoji, count = cnt, fraction = cnt.toFloat() / totalMoods.toFloat())
+                }
+        }
 
-        val totalTod = todCounts.sum().coerceAtLeast(1)
-        val todMeta = listOf(
-            "Morning" to "🌅",
-            "Afternoon" to "☀️",
-            "Evening" to "🌙",
-            "Night" to "🦉"
-        )
-        val timeOfDayBreakdown = if (todCounts.sum() == 0) emptyList() else {
-            todMeta.mapIndexed { idx, (label, icon) ->
+        val rawTodSum = todCounts[0] + todCounts[1] + todCounts[2] + todCounts[3]
+        val timeOfDayBreakdown = if (rawTodSum == 0) emptyList() else {
+            val totalTodF = rawTodSum.toFloat()
+            TOD_META.mapIndexed { idx, (label, icon) ->
                 TimeOfDayStat(
                     label = label,
                     icon = icon,
                     count = todCounts[idx],
-                    fraction = todCounts[idx].toFloat() / totalTod.toFloat()
+                    fraction = todCounts[idx].toFloat() / totalTodF
                 )
             }
         }
 
-        val annualInsights = buildAnnualInsights(parsedEntries.size, yearTotals, today)
+        val annualInsights = buildAnnualInsights(parsedCount, yearTotals, today)
 
         return ReportAnalyticsSnapshot(
             loggedDaysCount = loggedDayKeys.size,
@@ -233,18 +248,18 @@ object HabitAnalyticsEngine {
         forceSixMonths: Boolean = false
     ): List<MonthlyTrendPoint> {
         val currentYm = YearMonth.from(today)
+        val sixAgo = currentYm.minusMonths(5)
         val startYm = if (forceSixMonths || firstDate == null) {
-            currentYm.minusMonths(5)
+            sixAgo
         } else {
-            val candidate = YearMonth.from(firstDate)
-            val sixAgo = currentYm.minusMonths(5)
+            val candidate = YearMonth.of(firstDate.year, firstDate.monthValue)
             if (candidate.isAfter(sixAgo)) sixAgo else candidate
         }
 
         val result = mutableListOf<MonthlyTrendPoint>()
         var cursor = startYm
         while (!cursor.isAfter(currentYm)) {
-            val shortMonth = cursor.month.getDisplayName(TextStyle.SHORT, Locale.US)
+            val shortMonth = SHORT_MONTHS[cursor.monthValue - 1]
             val label = if (cursor.monthValue == 1 || cursor == startYm) {
                 "$shortMonth ${cursor.year % 100}"
             } else {
@@ -269,9 +284,8 @@ object HabitAnalyticsEngine {
         val weeklyTarget = tracker.weeklyTarget.coerceIn(1, 7)
         val currentMonday = today.with(DayOfWeek.MONDAY)
         val startMonday = currentMonday.minusWeeks((weeksBack - 1).toLong())
-        val labelFmt = DateTimeFormatter.ofPattern("MMM d", Locale.US)
 
-        val result = mutableListOf<WeeklyConsistencyPoint>()
+        val result = ArrayList<WeeklyConsistencyPoint>(weeksBack)
         var weekMon = startMonday
         while (!weekMon.isAfter(currentMonday)) {
             var completedDays = 0
@@ -301,7 +315,7 @@ object HabitAnalyticsEngine {
 
             result.add(
                 WeeklyConsistencyPoint(
-                    weekLabel = weekMon.format(labelFmt),
+                    weekLabel = weekMon.format(WEEK_LABEL_FMT),
                     completionPercent = pct,
                     completedDays = completedDays,
                     scheduledDays = denom

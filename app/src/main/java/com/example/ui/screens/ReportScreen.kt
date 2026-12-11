@@ -1,6 +1,8 @@
 package com.example.ui.screens
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -10,20 +12,46 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Star
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -34,11 +62,38 @@ import com.example.ui.HabitStats
 import com.example.ui.HabitViewModel
 import com.example.ui.ReportAnalyticsSnapshot
 import com.example.ui.ThemeStyles
+import com.example.ui.TrackerConfig
 import com.example.ui.components.AnimatedNumberText
+import com.example.ui.components.LiquidGlassCard
+import com.example.ui.components.LiquidGlassTier
+import com.example.ui.components.LocalEtchaPalette
+import com.example.ui.components.LocalFloatingDockBottomPadding
+import com.example.ui.components.LocalReducedMotion
 import com.example.ui.components.MotionSpecs
+import com.example.ui.components.liquidGlassSurface
 import com.example.ui.components.recessedWell
-import com.example.ui.components.surface3DCard
 import java.util.Locale
+
+private val WEEKLY_MILESTONES = listOf(
+    HabitMilestone("1_week", "🌱", "First Spark", 1, "Complete 1 full week target"),
+    HabitMilestone("2_week", "⚡", "Momentum", 2, "2 consecutive weeks"),
+    HabitMilestone("4_week", "🔥", "Month Master", 4, "4 consecutive weeks"),
+    HabitMilestone("8_week", "🚀", "Two Months", 8, "8 consecutive weeks"),
+    HabitMilestone("12_week", "🧠", "Quarter Loop", 12, "12 consecutive weeks"),
+    HabitMilestone("26_week", "🏆", "Half Year", 26, "26 weeks dedication"),
+    HabitMilestone("52_week", "👑", "Centurion", 52, "52 weeks legendary")
+)
+
+private val DAILY_MILESTONES = listOf(
+    HabitMilestone("1_day", "🌱", "First Spark", 1, "Log your first day"),
+    HabitMilestone("3_day", "⚡", "Momentum", 3, "3 days streak"),
+    HabitMilestone("7_day", "🔥", "Week Streak", 7, "7 consecutive days"),
+    HabitMilestone("14_day", "🚀", "Two Weeks", 14, "14 days unbroken"),
+    HabitMilestone("21_day", "🧠", "Habit Builder", 21, "21 days habit loop"),
+    HabitMilestone("30_day", "🏆", "Month Master", 30, "30 days dedication"),
+    HabitMilestone("50_day", "💎", "Unbreakable", 50, "50 days resilience"),
+    HabitMilestone("100_day", "👑", "Centurion", 100, "100 days legendary")
+)
 
 @Composable
 fun ReportScreen(
@@ -54,14 +109,15 @@ fun ReportScreen(
     val vacationState by viewModel.vacationState.collectAsStateWithLifecycle()
     val dayRolloverHour by viewModel.dayRolloverHour.collectAsStateWithLifecycle()
     val today = remember(dayRolloverHour) { viewModel.getEffectiveToday() }
-    val context = androidx.compose.ui.platform.LocalContext.current
-    var trackerToAdjustReminder by remember { mutableStateOf<com.example.ui.TrackerConfig?>(null) }
-    var trackerToArchive by remember { mutableStateOf<com.example.ui.TrackerConfig?>(null) }
-    var trackerToDelete by remember { mutableStateOf<com.example.ui.TrackerConfig?>(null) }
+    val context = LocalContext.current
+    val reducedMotion = LocalReducedMotion.current
+    var trackerToAdjustReminder by remember { mutableStateOf<TrackerConfig?>(null) }
+    var trackerToArchive by remember { mutableStateOf<TrackerConfig?>(null) }
+    var trackerToDelete by remember { mutableStateOf<TrackerConfig?>(null) }
 
     val selectedTheme by viewModel.selectedTheme.collectAsStateWithLifecycle()
     val selectedFont by viewModel.selectedFont.collectAsStateWithLifecycle()
-    val appFont = ThemeStyles.getSelectedFontFamily(selectedFont)
+    val appFont = remember(selectedFont) { ThemeStyles.getSelectedFontFamily(selectedFont) }
     val customHex by viewModel.customPrimaryColor.collectAsStateWithLifecycle()
     val customBgHex by viewModel.customBackgroundColor.collectAsStateWithLifecycle()
     val palette = remember(selectedTheme, customHex, customBgHex) {
@@ -69,22 +125,23 @@ fun ReportScreen(
     }
     val isGlass = palette.isGlass
     val isLight = !palette.isDark
-    val bgColor = palette.background
     val cardBgColor = palette.cardSurface
     val modalBgColor = palette.modalSurface
     val neutralWellColor = palette.neutralWell
     val borderColor = palette.border
-    val cardStroke = ThemeStyles.getGlassBorderStroke(selectedTheme, customBgHex)
+    val cardStroke = remember(selectedTheme, customBgHex) {
+        ThemeStyles.getGlassBorderStroke(selectedTheme, customBgHex)
+    }
     val primaryColor = palette.primary
     val accentTextColor = palette.accentOnSurface
     val textColor = palette.textPrimary
     val secondaryTextColor = palette.textSecondary
     val onPrimaryColor = palette.onPrimary
 
-    val streakLabel = remember(activeTracker) {
+    val streakLabel = remember(activeTracker.type) {
         if (activeTracker.type == "bad") "Longest clean streak" else "Longest consecutive streak"
     }
-    val streakSubtitle = remember(stats) {
+    val streakSubtitle = remember(stats.bestStreakTimeline) {
         stats.bestStreakTimeline ?: "best record"
     }
 
@@ -100,31 +157,7 @@ fun ReportScreen(
     }
 
     val isWeeklyQuota = activeTracker.frequencyType == "weekly_quota"
-
-    val milestonesList = remember(isWeeklyQuota) {
-        if (isWeeklyQuota) {
-            listOf(
-                HabitMilestone("1_week", "🌱", "First Spark", 1, "Complete 1 full week target"),
-                HabitMilestone("2_week", "⚡", "Momentum", 2, "2 consecutive weeks"),
-                HabitMilestone("4_week", "🔥", "Month Master", 4, "4 consecutive weeks"),
-                HabitMilestone("8_week", "🚀", "Two Months", 8, "8 consecutive weeks"),
-                HabitMilestone("12_week", "🧠", "Quarter Loop", 12, "12 consecutive weeks"),
-                HabitMilestone("26_week", "🏆", "Half Year", 26, "26 weeks dedication"),
-                HabitMilestone("52_week", "👑", "Centurion", 52, "52 weeks legendary")
-            )
-        } else {
-            listOf(
-                HabitMilestone("1_day", "🌱", "First Spark", 1, "Log your first day"),
-                HabitMilestone("3_day", "⚡", "Momentum", 3, "3 days streak"),
-                HabitMilestone("7_day", "🔥", "Week Streak", 7, "7 consecutive days"),
-                HabitMilestone("14_day", "🚀", "Two Weeks", 14, "14 days unbroken"),
-                HabitMilestone("21_day", "🧠", "Habit Builder", 21, "21 days habit loop"),
-                HabitMilestone("30_day", "🏆", "Month Master", 30, "30 days dedication"),
-                HabitMilestone("50_day", "💎", "Unbreakable", 50, "50 days resilience"),
-                HabitMilestone("100_day", "👑", "Centurion", 100, "100 days legendary")
-            )
-        }
-    }
+    val milestonesList = if (isWeeklyQuota) WEEKLY_MILESTONES else DAILY_MILESTONES
 
     val effectiveStreak = maxOf(stats.currentStreak, stats.bestStreak)
     val unlockedCount = remember(effectiveStreak, milestonesList) {
@@ -135,250 +168,250 @@ fun ReportScreen(
         (analytics.currentMonthLoggedDays.toFloat() / analytics.daysInCurrentMonth.coerceAtLeast(1).toFloat()).coerceIn(0f, 1f)
     }
     val monthPercent = remember(monthProgressFraction) { (monthProgressFraction * 100).toInt() }
+    val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val listBottomClearance = LocalFloatingDockBottomPadding.current + navBottom
 
-    Box(
-        modifier = modifier
-            .fillMaxSize()
-            .background(if (isGlass) Color.Transparent else bgColor)
-    ) {
-        Column(modifier = Modifier.fillMaxSize()) {
-            // Habit Selection Row (Supports active and archived habits)
-            LazyRow(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 6.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                items(allTrackers, key = { it.id }) { tracker ->
-                    val isSelected = tracker.id == activeTracker.id
-                    val isArchived = tracker.isArchived
+    CompositionLocalProvider(LocalEtchaPalette provides palette) {
+        Box(modifier = modifier.fillMaxSize()) {
+            Column(modifier = Modifier.fillMaxSize()) {
+                LazyRow(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    items(allTrackers, key = { it.id }) { tracker ->
+                        val isSelected = tracker.id == activeTracker.id
+                        val isArchived = tracker.isArchived
+                        val chipShape = RoundedCornerShape(14.dp)
+                        Box(
+                            modifier = Modifier
+                                .heightIn(min = 40.dp)
+                                .clip(chipShape)
+                                .liquidGlassSurface(
+                                    shape = chipShape,
+                                    palette = palette,
+                                    tier = if (isSelected) LiquidGlassTier.ELEVATED else LiquidGlassTier.SUBTLE,
+                                    overrideFill = if (isSelected) primaryColor.copy(alpha = 0.2f) else palette.glassSurface
+                                )
+                                .then(
+                                    if (isSelected) Modifier.border(1.4.dp, primaryColor, chipShape)
+                                    else Modifier
+                                )
+                                .clickable { viewModel.selectReportTracker(tracker.id) }
+                                .padding(horizontal = 12.dp, vertical = 8.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                            ) {
+                                Text(text = if (isArchived) "📦 ${tracker.icon}" else tracker.icon, fontSize = 13.sp)
+                                Text(
+                                    text = if (isArchived) "${tracker.title} (Archived)" else tracker.title,
+                                    fontFamily = appFont,
+                                    fontSize = 12.sp,
+                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                    color = if (isSelected) accentTextColor else (if (isArchived) secondaryTextColor else textColor)
+                                )
+                            }
+                        }
+                    }
+                }
+
+                if (activeTracker.isArchived) {
                     Box(
                         modifier = Modifier
-                            .heightIn(min = 40.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(if (isSelected) primaryColor.copy(alpha = 0.2f) else cardBgColor)
-                            .border(
-                                width = if (isSelected) 1.5.dp else 0.5.dp,
-                                color = if (isSelected) primaryColor else borderColor,
-                                shape = RoundedCornerShape(12.dp)
-                            )
-                            .clickable { viewModel.selectReportTracker(tracker.id) }
-                            .padding(horizontal = 12.dp, vertical = 8.dp),
-                        contentAlignment = Alignment.Center
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 4.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(palette.subtleGlassSurface)
+                            .padding(horizontal = 12.dp, vertical = 6.dp)
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
-                            Text(text = if (isArchived) "📦 ${tracker.icon}" else tracker.icon, fontSize = 13.sp)
+                            Text(text = "📦", fontSize = 13.sp)
                             Text(
-                                text = if (isArchived) "${tracker.title} (Archived)" else tracker.title,
+                                text = "Archived Habit — Past logs, streaks, and milestone achievements are safely preserved.",
                                 fontFamily = appFont,
-                                fontSize = 12.sp,
-                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                color = if (isSelected) accentTextColor else (if (isArchived) secondaryTextColor else textColor)
+                                fontSize = 11.sp,
+                                color = secondaryTextColor,
+                                fontWeight = FontWeight.Medium
                             )
                         }
                     }
                 }
-            }
 
-            if (activeTracker.isArchived) {
-                Box(
+                Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 4.dp)
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(borderColor.copy(alpha = 0.25f))
-                        .padding(horizontal = 12.dp, vertical = 6.dp)
+                        .padding(horizontal = DesignTokens.ScreenHorizontalPadding, vertical = 6.dp)
+                        .heightIn(min = DesignTokens.SegmentedTabHeight)
+                        .height(IntrinsicSize.Max)
+                        .recessedWell(RoundedCornerShape(14.dp), isLight = isLight)
+                        .clip(RoundedCornerShape(14.dp))
+                        .liquidGlassSurface(
+                            shape = RoundedCornerShape(14.dp),
+                            palette = palette,
+                            tier = LiquidGlassTier.SUBTLE
+                        )
+                        .padding(4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(if (selectedReportTab == 0) primaryColor else Color.Transparent)
+                            .clickable { selectedReportTab = 0 }
+                            .padding(horizontal = 8.dp, vertical = 8.dp),
+                        contentAlignment = Alignment.Center
                     ) {
-                        Text(text = "📦", fontSize = 13.sp)
                         Text(
-                            text = "Archived Habit — Past logs, streaks, and milestone achievements are safely preserved.",
+                            text = "📊 Analytics & Streaks",
                             fontFamily = appFont,
-                            fontSize = 11.sp,
-                            color = secondaryTextColor,
-                            fontWeight = FontWeight.Medium
+                            color = if (selectedReportTab == 0) onPrimaryColor else secondaryTextColor,
+                            fontSize = 12.sp,
+                            fontWeight = if (selectedReportTab == 0) FontWeight.Bold else FontWeight.Medium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(if (selectedReportTab == 1) primaryColor else Color.Transparent)
+                            .clickable { selectedReportTab = 1 }
+                            .padding(horizontal = 8.dp, vertical = 8.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = "🟩 Year Heatmap",
+                            fontFamily = appFont,
+                            color = if (selectedReportTab == 1) onPrimaryColor else secondaryTextColor,
+                            fontSize = 12.sp,
+                            fontWeight = if (selectedReportTab == 1) FontWeight.Bold else FontWeight.Medium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
-            }
 
-            // Segmented Top Tab Selector — adaptive uniform height
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = DesignTokens.ScreenHorizontalPadding, vertical = 6.dp)
-                    .heightIn(min = DesignTokens.SegmentedTabHeight)
-                    .height(IntrinsicSize.Max)
-                    .recessedWell(DesignTokens.ControlShape, isLight = isLight)
-                    .clip(DesignTokens.ControlShape)
-                    .background(if (isLight) borderColor.copy(alpha = 0.25f) else cardBgColor)
-                    .border(cardStroke, DesignTokens.ControlShape)
-                    .padding(4.dp),
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight()
-                        .clip(RoundedCornerShape(9.dp))
-                        .background(if (selectedReportTab == 0) primaryColor else Color.Transparent)
-                        .clickable { selectedReportTab = 0 }
-                        .padding(horizontal = 8.dp, vertical = 8.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = "📊 Analytics & Streaks",
-                        fontFamily = appFont,
-                        color = if (selectedReportTab == 0) onPrimaryColor else secondaryTextColor,
-                        fontSize = 12.sp,
-                        fontWeight = if (selectedReportTab == 0) FontWeight.Bold else FontWeight.Medium,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
+                AnimatedContent(
+                    targetState = selectedReportTab,
+                    transitionSpec = {
+                        if (reducedMotion) {
+                            EnterTransition.None togetherWith ExitTransition.None
+                        } else {
+                            fadeIn(tween(120)) togetherWith fadeOut(tween(80))
+                        }
+                    },
+                    label = "report_tab_transition",
+                    modifier = Modifier.weight(1f)
+                ) { tab ->
+                    if (tab == 0) {
+                        val maxContentWidth = if (isTwoPane) 1040.dp else 640.dp
+                        val streakUnit = if (isWeeklyQuota) {
+                            if (stats.bestStreak == 1) "week" else "weeks"
+                        } else "days"
 
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight()
-                        .clip(RoundedCornerShape(9.dp))
-                        .background(if (selectedReportTab == 1) primaryColor else Color.Transparent)
-                        .clickable { selectedReportTab = 1 }
-                        .padding(horizontal = 8.dp, vertical = 8.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = "🟩 Year Heatmap",
-                        fontFamily = appFont,
-                        color = if (selectedReportTab == 1) onPrimaryColor else secondaryTextColor,
-                        fontSize = 12.sp,
-                        fontWeight = if (selectedReportTab == 1) FontWeight.Bold else FontWeight.Medium,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-            }
-
-            AnimatedContent(
-                targetState = selectedReportTab,
-                transitionSpec = {
-                    fadeIn(tween(100)) togetherWith fadeOut(tween(70))
-                },
-                label = "report_tab_transition",
-                modifier = Modifier.weight(1f)
-            ) { tab ->
-                if (tab == 0) {
-                    val maxContentWidth = if (isTwoPane) 1040.dp else 640.dp
-                    val streakUnit = if (isWeeklyQuota) {
-                        if (stats.bestStreak == 1) "week" else "weeks"
-                    } else "days"
-
-                    LazyColumn(
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 90.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(16.dp)
-                    ) {
-                        // 1. STATS GRID (Symmetrical 2x2 grid)
-                        item(key = "stats_grid") {
-                            Column(
-                                modifier = Modifier.fillMaxWidth().widthIn(max = maxContentWidth),
-                                verticalArrangement = Arrangement.spacedBy(12.dp)
-                            ) {
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .height(IntrinsicSize.Max),
-                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        LazyColumn(
+                            modifier = Modifier.fillMaxSize(),
+                            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = listBottomClearance),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(16.dp)
+                        ) {
+                            item(key = "stats_grid") {
+                                Column(
+                                    modifier = Modifier.fillMaxWidth().widthIn(max = maxContentWidth),
+                                    verticalArrangement = Arrangement.spacedBy(12.dp)
                                 ) {
-                                    CompactStatsCard(
-                                        appFont = appFont,
-                                        title = "Total logged days",
-                                        value = "${analytics.loggedDaysCount}",
-                                        subtitle = "out of ~${analytics.totalSpanDays} days",
-                                        cardBgColor = cardBgColor,
-                                        borderColor = borderColor,
-                                        borderStroke = cardStroke,
-                                        textColor = textColor,
-                                        secondaryTextColor = secondaryTextColor,
-                                        modifier = Modifier.weight(1f).fillMaxHeight().heightIn(min = 104.dp)
-                                    )
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(IntrinsicSize.Max),
+                                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                    ) {
+                                        CompactStatsCard(
+                                            appFont = appFont,
+                                            title = "Total logged days",
+                                            value = "${analytics.loggedDaysCount}",
+                                            subtitle = "out of ~${analytics.totalSpanDays} days",
+                                            cardBgColor = cardBgColor,
+                                            borderColor = borderColor,
+                                            borderStroke = cardStroke,
+                                            textColor = textColor,
+                                            secondaryTextColor = secondaryTextColor,
+                                            modifier = Modifier.weight(1f).fillMaxHeight().heightIn(min = 104.dp)
+                                        )
 
-                                    CompactStatsCard(
-                                        appFont = appFont,
-                                        title = "Total count",
-                                        value = "${analytics.totalCount}",
-                                        subtitle = analytics.countSubtitle,
-                                        cardBgColor = cardBgColor,
-                                        borderColor = borderColor,
-                                        borderStroke = cardStroke,
-                                        textColor = textColor,
-                                        secondaryTextColor = secondaryTextColor,
-                                        modifier = Modifier.weight(1f).fillMaxHeight().heightIn(min = 104.dp)
-                                    )
-                                }
+                                        CompactStatsCard(
+                                            appFont = appFont,
+                                            title = "Total count",
+                                            value = "${analytics.totalCount}",
+                                            subtitle = analytics.countSubtitle,
+                                            cardBgColor = cardBgColor,
+                                            borderColor = borderColor,
+                                            borderStroke = cardStroke,
+                                            textColor = textColor,
+                                            secondaryTextColor = secondaryTextColor,
+                                            modifier = Modifier.weight(1f).fillMaxHeight().heightIn(min = 104.dp)
+                                        )
+                                    }
 
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .height(IntrinsicSize.Max),
-                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                                ) {
-                                    CompactStatsCard(
-                                        appFont = appFont,
-                                        title = "Avg per month",
-                                        value = String.format(Locale.US, "%.1f", analytics.avgPerMonth),
-                                        subtitle = analytics.avgSubtitle,
-                                        cardBgColor = cardBgColor,
-                                        borderColor = borderColor,
-                                        borderStroke = cardStroke,
-                                        textColor = textColor,
-                                        secondaryTextColor = secondaryTextColor,
-                                        modifier = Modifier.weight(1f).fillMaxHeight().heightIn(min = 104.dp)
-                                    )
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(IntrinsicSize.Max),
+                                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                    ) {
+                                        CompactStatsCard(
+                                            appFont = appFont,
+                                            title = "Avg per month",
+                                            value = String.format(Locale.US, "%.1f", analytics.avgPerMonth),
+                                            subtitle = analytics.avgSubtitle,
+                                            cardBgColor = cardBgColor,
+                                            borderColor = borderColor,
+                                            borderStroke = cardStroke,
+                                            textColor = textColor,
+                                            secondaryTextColor = secondaryTextColor,
+                                            modifier = Modifier.weight(1f).fillMaxHeight().heightIn(min = 104.dp)
+                                        )
 
-                                    CompactStatsCard(
-                                        appFont = appFont,
-                                        title = streakLabel,
-                                        value = "${stats.bestStreak} $streakUnit",
-                                        subtitle = streakSubtitle,
-                                        cardBgColor = cardBgColor,
-                                        borderColor = borderColor,
-                                        borderStroke = cardStroke,
-                                        textColor = textColor,
-                                        secondaryTextColor = secondaryTextColor,
-                                        modifier = Modifier.weight(1f).fillMaxHeight().heightIn(min = 104.dp)
-                                    )
+                                        CompactStatsCard(
+                                            appFont = appFont,
+                                            title = streakLabel,
+                                            value = "${stats.bestStreak} $streakUnit",
+                                            subtitle = streakSubtitle,
+                                            cardBgColor = cardBgColor,
+                                            borderColor = borderColor,
+                                            borderStroke = cardStroke,
+                                            textColor = textColor,
+                                            secondaryTextColor = secondaryTextColor,
+                                            modifier = Modifier.weight(1f).fillMaxHeight().heightIn(min = 104.dp)
+                                        )
+                                    }
                                 }
                             }
-                        }
 
-                        // 2. THIS MONTH'S CONSISTENCY CARD
-                        item(key = "month_consistency") {
-                            Card(
-                                colors = CardDefaults.cardColors(containerColor = cardBgColor),
-                                border = cardStroke,
-                                shape = DesignTokens.CardShape,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .widthIn(max = maxContentWidth)
-                                    .surface3DCard(
-                                        shape = DesignTokens.CardShape,
-                                        isLight = isLight,
-                                        primaryColor = primaryColor,
-                                        isGlass = isGlass,
-                                        elevationDp = 6.dp
-                                    )
-                            ) {
-                                Column(modifier = Modifier.padding(DesignTokens.CardPadding)) {
+                            item(key = "month_consistency") {
+                                LiquidGlassCard(
+                                    palette = palette,
+                                    tier = LiquidGlassTier.CARD,
+                                    shape = RoundedCornerShape(20.dp),
+                                    contentPadding = PaddingValues(16.dp),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .widthIn(max = maxContentWidth)
+                                ) {
                                     Row(
                                         modifier = Modifier.fillMaxWidth(),
                                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -410,11 +443,15 @@ fun ReportScreen(
                                         )
                                     }
                                     Spacer(modifier = Modifier.height(10.dp))
-                                    val animatedMonthProgress by animateFloatAsState(
-                                        targetValue = monthProgressFraction,
-                                        animationSpec = MotionSpecs.SnappyFloatSpring,
-                                        label = "month_consistency_bar"
-                                    )
+                                    val animatedMonthProgress = if (reducedMotion) {
+                                        monthProgressFraction
+                                    } else {
+                                        animateFloatAsState(
+                                            targetValue = monthProgressFraction,
+                                            animationSpec = MotionSpecs.SnappyFloatSpring,
+                                            label = "month_consistency_bar"
+                                        ).value
+                                    }
                                     LinearProgressIndicator(
                                         progress = { animatedMonthProgress },
                                         modifier = Modifier
@@ -423,191 +460,174 @@ fun ReportScreen(
                                             .recessedWell(RoundedCornerShape(3.dp), isLight = isLight)
                                             .clip(RoundedCornerShape(3.dp)),
                                         color = primaryColor,
-                                        trackColor = if (isLight) borderColor.copy(alpha = 0.4f) else borderColor.copy(alpha = 0.25f)
+                                        trackColor = borderColor.copy(alpha = if (isLight) 0.4f else 0.25f)
                                     )
                                 }
                             }
-                        }
 
-                        // 3. 12-WEEK SCHEDULE ADHERENCE
-                        item(key = "weekly_consistency") {
-                            Box(modifier = Modifier.fillMaxWidth().widthIn(max = maxContentWidth)) {
-                                WeeklyConsistencyChartCard(
-                                    appFont = appFont,
-                                    points = analytics.weeklyConsistency,
-                                    primaryColor = primaryColor,
-                                    textColor = textColor,
-                                    secondaryTextColor = secondaryTextColor,
-                                    cardBgColor = cardBgColor,
-                                    borderColor = borderColor
-                                )
-                            }
-                        }
-
-                        // 4. STREAK MILESTONES & ACHIEVEMENTS
-                        item(key = "milestones_section") {
-                            Column(
-                                modifier = Modifier.fillMaxWidth().widthIn(max = maxContentWidth),
-                                verticalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(vertical = 4.dp),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Text(
-                                        text = "STREAK MILESTONES",
-                                        fontFamily = appFont,
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 12.sp,
-                                        color = secondaryTextColor
-                                    )
-                                    Text(
-                                        text = "$unlockedCount / ${milestonesList.size} unlocked",
-                                        fontFamily = appFont,
-                                        fontSize = 12.sp,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = accentTextColor
+                            item(key = "weekly_consistency") {
+                                Box(modifier = Modifier.fillMaxWidth().widthIn(max = maxContentWidth)) {
+                                    WeeklyConsistencyChartCard(
+                                        appFont = appFont,
+                                        points = analytics.weeklyConsistency,
+                                        primaryColor = primaryColor,
+                                        textColor = textColor,
+                                        secondaryTextColor = secondaryTextColor,
+                                        cardBgColor = cardBgColor,
+                                        borderColor = borderColor
                                     )
                                 }
+                            }
 
-                                LazyRow(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            item(key = "milestones_section") {
+                                Column(
+                                    modifier = Modifier.fillMaxWidth().widthIn(max = maxContentWidth),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
-                                    items(milestonesList, key = { it.id }) { milestone ->
-                                        val isUnlocked = effectiveStreak >= milestone.targetDays
-                                        val progress = (effectiveStreak.toFloat() / milestone.targetDays.toFloat()).coerceIn(0f, 1f)
-                                        val badgeBg = if (isUnlocked) primaryColor.copy(alpha = 0.22f) else neutralWellColor
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(vertical = 4.dp),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text(
+                                            text = "STREAK MILESTONES",
+                                            fontFamily = appFont,
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 12.sp,
+                                            color = secondaryTextColor
+                                        )
+                                        Text(
+                                            text = "$unlockedCount / ${milestonesList.size} unlocked",
+                                            fontFamily = appFont,
+                                            fontSize = 12.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = accentTextColor
+                                        )
+                                    }
 
-                                        Card(
-                                            colors = CardDefaults.cardColors(
-                                                containerColor = if (isUnlocked) primaryColor.copy(alpha = 0.12f) else cardBgColor
-                                            ),
-                                            border = BorderStroke(
-                                                width = if (isUnlocked) 1.5.dp else 0.5.dp,
-                                                color = if (isUnlocked) primaryColor.copy(alpha = 0.6f) else borderColor
-                                            ),
-                                            shape = RoundedCornerShape(14.dp),
-                                            modifier = Modifier
-                                                .width(136.dp)
-                                                .heightIn(min = 136.dp)
-                                                .surface3DCard(
-                                                    shape = RoundedCornerShape(14.dp),
-                                                    isLight = isLight,
-                                                    primaryColor = primaryColor,
-                                                    isGlass = isGlass,
-                                                    elevationDp = if (isUnlocked) 5.dp else 3.dp
-                                                )
-                                        ) {
-                                            Column(
-                                                modifier = Modifier.fillMaxWidth().padding(12.dp),
-                                                horizontalAlignment = Alignment.CenterHorizontally,
-                                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                                    LazyRow(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                    ) {
+                                        items(milestonesList, key = { it.id }) { milestone ->
+                                            val isUnlocked = effectiveStreak >= milestone.targetDays
+                                            val progress = (effectiveStreak.toFloat() / milestone.targetDays.toFloat()).coerceIn(0f, 1f)
+                                            val badgeBg = if (isUnlocked) primaryColor.copy(alpha = 0.22f) else neutralWellColor
+                                            val cardShape = RoundedCornerShape(16.dp)
+
+                                            LiquidGlassCard(
+                                                palette = palette,
+                                                tier = if (isUnlocked) LiquidGlassTier.ELEVATED else LiquidGlassTier.CARD,
+                                                shape = cardShape,
+                                                overrideFill = if (isUnlocked) primaryColor.copy(alpha = 0.14f) else null,
+                                                contentPadding = PaddingValues(12.dp),
+                                                modifier = Modifier
+                                                    .width(136.dp)
+                                                    .heightIn(min = 136.dp)
+                                                    .then(
+                                                        if (isUnlocked) Modifier.border(1.2.dp, primaryColor.copy(alpha = 0.55f), cardShape)
+                                                        else Modifier
+                                                    )
                                             ) {
-                                                MilestoneProgressRingBadge(
-                                                    icon = milestone.icon,
-                                                    progress = progress,
-                                                    isUnlocked = isUnlocked,
-                                                    primaryColor = primaryColor,
-                                                    trackColor = borderColor.copy(alpha = 0.35f),
-                                                    badgeBgColor = badgeBg
-                                                )
+                                                Column(
+                                                    modifier = Modifier.fillMaxWidth(),
+                                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                                                ) {
+                                                    MilestoneProgressRingBadge(
+                                                        icon = milestone.icon,
+                                                        progress = progress,
+                                                        isUnlocked = isUnlocked,
+                                                        primaryColor = primaryColor,
+                                                        trackColor = borderColor.copy(alpha = 0.35f),
+                                                        badgeBgColor = badgeBg
+                                                    )
 
-                                                Text(
-                                                    text = milestone.title,
-                                                    fontFamily = appFont,
-                                                    fontWeight = FontWeight.Bold,
-                                                    fontSize = 12.sp,
-                                                    color = textColor,
-                                                    textAlign = TextAlign.Center,
-                                                    maxLines = 1,
-                                                    overflow = TextOverflow.Ellipsis
-                                                )
-
-                                                if (isUnlocked) {
-                                                    Box(
-                                                        modifier = Modifier
-                                                            .clip(RoundedCornerShape(6.dp))
-                                                            .background(primaryColor)
-                                                            .padding(horizontal = 8.dp, vertical = 2.dp)
-                                                    ) {
-                                                        Text(
-                                                            text = "UNLOCKED",
-                                                            fontFamily = appFont,
-                                                            fontSize = 9.sp,
-                                                            fontWeight = FontWeight.Bold,
-                                                            color = onPrimaryColor,
-                                                            maxLines = 1
-                                                        )
-                                                    }
-                                                } else {
                                                     Text(
-                                                        text = if (isWeeklyQuota) "$effectiveStreak / ${milestone.targetDays} wks" else "$effectiveStreak / ${milestone.targetDays} d",
+                                                        text = milestone.title,
                                                         fontFamily = appFont,
-                                                        fontSize = 10.sp,
-                                                        color = secondaryTextColor,
+                                                        fontWeight = FontWeight.Bold,
+                                                        fontSize = 12.sp,
+                                                        color = textColor,
+                                                        textAlign = TextAlign.Center,
                                                         maxLines = 1,
                                                         overflow = TextOverflow.Ellipsis
                                                     )
+
+                                                    if (isUnlocked) {
+                                                        Box(
+                                                            modifier = Modifier
+                                                                .clip(RoundedCornerShape(6.dp))
+                                                                .background(primaryColor)
+                                                                .padding(horizontal = 8.dp, vertical = 2.dp)
+                                                        ) {
+                                                            Text(
+                                                                text = "UNLOCKED",
+                                                                fontFamily = appFont,
+                                                                fontSize = 9.sp,
+                                                                fontWeight = FontWeight.Bold,
+                                                                color = onPrimaryColor,
+                                                                maxLines = 1
+                                                            )
+                                                        }
+                                                    } else {
+                                                        Text(
+                                                            text = if (isWeeklyQuota) "$effectiveStreak / ${milestone.targetDays} wks" else "$effectiveStreak / ${milestone.targetDays} d",
+                                                            fontFamily = appFont,
+                                                            fontSize = 10.sp,
+                                                            color = secondaryTextColor,
+                                                            maxLines = 1,
+                                                            overflow = TextOverflow.Ellipsis
+                                                        )
+                                                    }
                                                 }
                                             }
                                         }
                                     }
                                 }
                             }
-                        }
 
-                        // 5. MONTHLY TREND CARD
-                        item(key = "monthly_trend") {
-                            Column(
-                                modifier = Modifier.fillMaxWidth().widthIn(max = maxContentWidth),
-                                verticalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(vertical = 4.dp),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
+                            item(key = "monthly_trend") {
+                                Column(
+                                    modifier = Modifier.fillMaxWidth().widthIn(max = maxContentWidth),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
-                                    Text(
-                                        text = "MONTHLY TREND",
-                                        fontFamily = appFont,
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 13.sp,
-                                        color = secondaryTextColor
-                                    )
-
-                                    FilterSelector(
-                                        selected = trendFilter,
-                                        onSelect = { trendFilter = it },
-                                        appFont = appFont,
-                                        primaryColor = primaryColor,
-                                        accentTextColor = accentTextColor,
-                                        secondaryTextColor = secondaryTextColor,
-                                        borderColor = borderColor,
-                                        isLight = isLight
-                                    )
-                                }
-
-                                Card(
-                                    colors = CardDefaults.cardColors(containerColor = cardBgColor),
-                                    border = cardStroke,
-                                    shape = DesignTokens.CardShape,
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .surface3DCard(
-                                            shape = DesignTokens.CardShape,
-                                            isLight = isLight,
-                                            primaryColor = primaryColor,
-                                            isGlass = isGlass,
-                                            elevationDp = 6.dp
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(vertical = 4.dp),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text(
+                                            text = "MONTHLY TREND",
+                                            fontFamily = appFont,
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 13.sp,
+                                            color = secondaryTextColor
                                         )
-                                ) {
-                                    Column(modifier = Modifier.padding(16.dp)) {
+
+                                        FilterSelector(
+                                            selected = trendFilter,
+                                            onSelect = { trendFilter = it },
+                                            appFont = appFont,
+                                            primaryColor = primaryColor,
+                                            accentTextColor = accentTextColor,
+                                            secondaryTextColor = secondaryTextColor,
+                                            borderColor = borderColor,
+                                            isLight = isLight
+                                        )
+                                    }
+
+                                    LiquidGlassCard(
+                                        palette = palette,
+                                        tier = LiquidGlassTier.CARD,
+                                        shape = RoundedCornerShape(20.dp),
+                                        contentPadding = PaddingValues(16.dp),
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
                                         InteractiveMonthlyTrendChart(
                                             appFont = appFont,
                                             dataPoints = monthlyData,
@@ -620,56 +640,46 @@ fun ReportScreen(
                                     }
                                 }
                             }
-                        }
 
-                        // 6. BY DAY OF WEEK CARD
-                        item(key = "dow_chart") {
-                            Column(
-                                modifier = Modifier.fillMaxWidth().widthIn(max = maxContentWidth),
-                                verticalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(vertical = 4.dp),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
+                            item(key = "dow_chart") {
+                                Column(
+                                    modifier = Modifier.fillMaxWidth().widthIn(max = maxContentWidth),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
-                                    Text(
-                                        text = "BY DAY OF WEEK",
-                                        fontFamily = appFont,
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 13.sp,
-                                        color = secondaryTextColor
-                                    )
-
-                                    FilterSelector(
-                                        selected = dowFilter,
-                                        onSelect = { dowFilter = it },
-                                        appFont = appFont,
-                                        primaryColor = primaryColor,
-                                        accentTextColor = accentTextColor,
-                                        secondaryTextColor = secondaryTextColor,
-                                        borderColor = borderColor,
-                                        isLight = isLight
-                                    )
-                                }
-
-                                Card(
-                                    colors = CardDefaults.cardColors(containerColor = cardBgColor),
-                                    border = cardStroke,
-                                    shape = DesignTokens.CardShape,
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .surface3DCard(
-                                            shape = DesignTokens.CardShape,
-                                            isLight = isLight,
-                                            primaryColor = primaryColor,
-                                            isGlass = isGlass,
-                                            elevationDp = 6.dp
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(vertical = 4.dp),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text(
+                                            text = "BY DAY OF WEEK",
+                                            fontFamily = appFont,
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 13.sp,
+                                            color = secondaryTextColor
                                         )
-                                ) {
-                                    Column(modifier = Modifier.padding(16.dp)) {
+
+                                        FilterSelector(
+                                            selected = dowFilter,
+                                            onSelect = { dowFilter = it },
+                                            appFont = appFont,
+                                            primaryColor = primaryColor,
+                                            accentTextColor = accentTextColor,
+                                            secondaryTextColor = secondaryTextColor,
+                                            borderColor = borderColor,
+                                            isLight = isLight
+                                        )
+                                    }
+
+                                    LiquidGlassCard(
+                                        palette = palette,
+                                        tier = LiquidGlassTier.CARD,
+                                        shape = RoundedCornerShape(20.dp),
+                                        contentPadding = PaddingValues(16.dp),
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
                                         InteractiveDayOfWeekBarChart(
                                             appFont = appFont,
                                             dataPoints = dayOfWeekPoints,
@@ -681,282 +691,151 @@ fun ReportScreen(
                                     }
                                 }
                             }
-                        }
 
-                        // 7. MOOD & CHECK-IN RHYTHM
-                        if (analytics.moodBreakdown.isNotEmpty() || analytics.timeOfDayBreakdown.isNotEmpty()) {
-                            item(key = "mood_rhythm") {
+                            if (analytics.moodBreakdown.isNotEmpty() || analytics.timeOfDayBreakdown.isNotEmpty()) {
+                                item(key = "mood_rhythm") {
+                                    Box(modifier = Modifier.fillMaxWidth().widthIn(max = maxContentWidth)) {
+                                        MoodAndRhythmBreakdownCard(
+                                            appFont = appFont,
+                                            moods = analytics.moodBreakdown,
+                                            timeOfDay = analytics.timeOfDayBreakdown,
+                                            primaryColor = primaryColor,
+                                            textColor = textColor,
+                                            secondaryTextColor = secondaryTextColor,
+                                            cardBgColor = cardBgColor,
+                                            borderColor = borderColor
+                                        )
+                                    }
+                                }
+                            }
+
+                            item(key = "patterns_insights") {
+                                Column(
+                                    modifier = Modifier.fillMaxWidth().widthIn(max = maxContentWidth),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Text(
+                                        text = "PATTERNS & INSIGHTS",
+                                        fontFamily = appFont,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 13.sp,
+                                        color = secondaryTextColor,
+                                        modifier = Modifier.padding(vertical = 4.dp)
+                                    )
+
+                                    LiquidGlassCard(
+                                        palette = palette,
+                                        tier = LiquidGlassTier.CARD,
+                                        shape = RoundedCornerShape(20.dp),
+                                        contentPadding = PaddingValues(16.dp),
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(16.dp)
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Default.Star,
+                                                contentDescription = "Highlight Icon",
+                                                tint = accentTextColor,
+                                                modifier = Modifier.size(24.dp)
+                                            )
+                                            Text(
+                                                text = analytics.annualInsights,
+                                                fontFamily = appFont,
+                                                fontSize = 13.sp,
+                                                fontWeight = FontWeight.Medium,
+                                                color = textColor,
+                                                lineHeight = 18.sp,
+                                                modifier = Modifier.weight(1f)
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+
+                            item(key = "behavioral_insights") {
                                 Box(modifier = Modifier.fillMaxWidth().widthIn(max = maxContentWidth)) {
-                                    MoodAndRhythmBreakdownCard(
+                                    BehavioralInsightsSection(
+                                        insights = correlationInsights,
                                         appFont = appFont,
-                                        moods = analytics.moodBreakdown,
-                                        timeOfDay = analytics.timeOfDayBreakdown,
                                         primaryColor = primaryColor,
+                                        cardBgColor = cardBgColor,
+                                        borderColor = borderColor,
+                                        cardStroke = cardStroke,
                                         textColor = textColor,
                                         secondaryTextColor = secondaryTextColor,
-                                        cardBgColor = cardBgColor,
-                                        borderColor = borderColor
+                                        isLight = isLight,
+                                        isGlass = isGlass,
+                                        onAdjustReminder = { trackerId ->
+                                            val target = allTrackers.find { it.id == trackerId }
+                                            if (target != null) {
+                                                trackerToAdjustReminder = target
+                                            } else {
+                                                android.widget.Toast.makeText(
+                                                    context,
+                                                    "Open Settings or edit the habit to fine-tune reminder timing.",
+                                                    android.widget.Toast.LENGTH_SHORT
+                                                ).show()
+                                            }
+                                        }
                                     )
                                 }
                             }
                         }
-
-                        // 8. PATTERNS & INSIGHTS CARD
-                        item(key = "patterns_insights") {
-                            Column(
-                                modifier = Modifier.fillMaxWidth().widthIn(max = maxContentWidth),
-                                verticalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                Text(
-                                    text = "PATTERNS & INSIGHTS",
-                                    fontFamily = appFont,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 13.sp,
-                                    color = secondaryTextColor,
-                                    modifier = Modifier.padding(vertical = 4.dp)
-                                )
-
-                                Card(
-                                    colors = CardDefaults.cardColors(containerColor = cardBgColor),
-                                    border = cardStroke,
-                                    shape = DesignTokens.CardShape,
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .surface3DCard(
-                                            shape = DesignTokens.CardShape,
-                                            isLight = isLight,
-                                            primaryColor = primaryColor,
-                                            isGlass = isGlass,
-                                            elevationDp = 5.dp
-                                        )
-                                ) {
-                                    Row(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(16.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(16.dp)
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Default.Star,
-                                            contentDescription = "Highlight Icon",
-                                            tint = accentTextColor,
-                                            modifier = Modifier.size(24.dp)
-                                        )
-                                        Text(
-                                            text = analytics.annualInsights,
-                                            fontFamily = appFont,
-                                            fontSize = 13.sp,
-                                            fontWeight = FontWeight.Medium,
-                                            color = textColor,
-                                            lineHeight = 18.sp,
-                                            modifier = Modifier.weight(1f)
-                                        )
-                                    }
-                                }
-                            }
-                        }
-
-                        // 9. BEHAVIORAL CORRELATIONS & DROP-OFFS
-                        item(key = "behavioral_insights") {
-                            Box(modifier = Modifier.fillMaxWidth().widthIn(max = maxContentWidth)) {
-                                BehavioralInsightsSection(
-                                    insights = correlationInsights,
-                                    appFont = appFont,
-                                    primaryColor = primaryColor,
-                                    cardBgColor = cardBgColor,
-                                    borderColor = borderColor,
-                                    cardStroke = cardStroke,
-                                    textColor = textColor,
-                                    secondaryTextColor = secondaryTextColor,
-                                    isLight = isLight,
-                                    isGlass = isGlass,
-                                    onAdjustReminder = { trackerId ->
-                                        val target = allTrackers.find { it.id == trackerId }
-                                        if (target != null) {
-                                            trackerToAdjustReminder = target
-                                        } else {
-                                            android.widget.Toast.makeText(
-                                                context,
-                                                "Open Settings or edit the habit to fine-tune reminder timing.",
-                                                android.widget.Toast.LENGTH_SHORT
-                                            ).show()
-                                        }
-                                    }
-                                )
-                            }
-                        }
+                    } else {
+                        HeatmapScreen(
+                            viewModel = viewModel,
+                            modifier = Modifier.fillMaxSize()
+                        )
                     }
-                } else {
-                    HeatmapScreen(
-                        viewModel = viewModel,
-                        modifier = Modifier.fillMaxSize()
-                    )
                 }
             }
-        }
 
-        UnifiedHabitSettingsSheet(
-            tracker = trackerToAdjustReminder,
-            initialTab = 2,
-            today = today,
-            vacationState = vacationState,
-            canDelete = allTrackers.size > 1,
-            onDismiss = { trackerToAdjustReminder = null },
-            onPauseUntil = { id, dateStr -> viewModel.setTrackerPausedUntil(id, dateStr) },
-            onArchive = { trackerToArchive = it },
-            onDelete = { trackerToDelete = it },
-            viewModel = viewModel,
-            appFont = appFont,
-            primaryColor = primaryColor,
-            textColor = textColor,
-            secondaryTextColor = secondaryTextColor,
-            cardBgColor = modalBgColor,
-            borderColor = borderColor,
-            selectedTheme = selectedTheme
-        )
-
-        ArchiveTrackerDialog(
-            tracker = trackerToArchive,
-            onDismiss = { trackerToArchive = null },
-            onConfirm = { id -> viewModel.archiveTracker(id) },
-            appFont = appFont,
-            primaryColor = primaryColor,
-            textColor = textColor,
-            secondaryTextColor = secondaryTextColor,
-            cardBgColor = modalBgColor,
-            borderColor = borderColor
-        )
-
-        DeleteTrackerDialog(
-            tracker = trackerToDelete,
-            onDismiss = { trackerToDelete = null },
-            onConfirm = { id -> viewModel.deleteTracker(id) },
-            appFont = appFont,
-            primaryColor = primaryColor,
-            textColor = textColor,
-            secondaryTextColor = secondaryTextColor,
-            cardBgColor = modalBgColor,
-            borderColor = borderColor
-        )
-    }
-}
-
-data class HabitMilestone(
-    val id: String,
-    val icon: String,
-    val title: String,
-    val targetDays: Int,
-    val description: String
-)
-
-@Composable
-fun CompactStatsCard(
-    appFont: FontFamily,
-    title: String,
-    value: String,
-    subtitle: String,
-    modifier: Modifier = Modifier,
-    cardBgColor: Color = Color(0xFF161616),
-    borderColor: Color = Color(0xFF262626),
-    borderStroke: BorderStroke = BorderStroke(0.5.dp, borderColor),
-    textColor: Color = Color.White,
-    secondaryTextColor: Color = Color.Gray
-) {
-    val isLightCard = ThemeStyles.isLightColor(cardBgColor.copy(alpha = 1f))
-    Card(
-        colors = CardDefaults.cardColors(containerColor = cardBgColor),
-        border = borderStroke,
-        shape = DesignTokens.CardShape,
-        modifier = modifier.surface3DCard(
-            shape = DesignTokens.CardShape,
-            isLight = isLightCard,
-            elevationDp = 5.dp
-        )
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(DesignTokens.CardPadding),
-            verticalArrangement = Arrangement.SpaceBetween
-        ) {
-            Text(
-                text = title,
-                fontFamily = appFont,
-                fontSize = 11.5.sp,
-                fontWeight = FontWeight.Normal,
-                color = secondaryTextColor,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+            UnifiedHabitSettingsSheet(
+                tracker = trackerToAdjustReminder,
+                initialTab = 2,
+                today = today,
+                vacationState = vacationState,
+                canDelete = allTrackers.size > 1,
+                onDismiss = { trackerToAdjustReminder = null },
+                onPauseUntil = { id, dateStr -> viewModel.setTrackerPausedUntil(id, dateStr) },
+                onArchive = { trackerToArchive = it },
+                onDelete = { trackerToDelete = it },
+                viewModel = viewModel,
+                appFont = appFont,
+                primaryColor = primaryColor,
+                textColor = textColor,
+                secondaryTextColor = secondaryTextColor,
+                cardBgColor = modalBgColor,
+                borderColor = borderColor,
+                selectedTheme = selectedTheme
             )
 
-            Text(
-                text = value,
-                fontFamily = appFont,
-                fontSize = 28.sp,
-                fontWeight = FontWeight.Bold,
-                color = textColor,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+            ArchiveTrackerDialog(
+                tracker = trackerToArchive,
+                onDismiss = { trackerToArchive = null },
+                onConfirm = { id -> viewModel.archiveTracker(id) },
+                appFont = appFont,
+                primaryColor = primaryColor,
+                textColor = textColor,
+                secondaryTextColor = secondaryTextColor,
+                cardBgColor = modalBgColor,
+                borderColor = borderColor
             )
 
-            Text(
-                text = subtitle,
-                fontFamily = appFont,
-                color = secondaryTextColor.copy(alpha = 0.85f),
-                fontSize = 10.sp,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+            DeleteTrackerDialog(
+                tracker = trackerToDelete,
+                onDismiss = { trackerToDelete = null },
+                onConfirm = { id -> viewModel.deleteTracker(id) },
+                appFont = appFont,
+                primaryColor = primaryColor,
+                textColor = textColor,
+                secondaryTextColor = secondaryTextColor,
+                cardBgColor = modalBgColor,
+                borderColor = borderColor
             )
         }
     }
 }
-
-@Composable
-fun FilterSelector(
-    selected: String,
-    onSelect: (String) -> Unit,
-    appFont: FontFamily,
-    primaryColor: Color,
-    secondaryTextColor: Color,
-    borderColor: Color,
-    isLight: Boolean = false,
-    accentTextColor: Color = ThemeStyles.accentOnSurface(
-        primaryColor,
-        if (isLight) Color(0xFFF5F3EC) else Color(0xFF16181F),
-        fallbackInk = if (isLight) Color(0xFF141414) else Color.White
-    )
-) {
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier
-            .recessedWell(RoundedCornerShape(8.dp), isLight = isLight)
-            .clip(RoundedCornerShape(8.dp))
-            .background(secondaryTextColor.copy(alpha = 0.05f))
-            .border(0.5.dp, borderColor, RoundedCornerShape(8.dp))
-            .padding(2.dp)
-    ) {
-        listOf("all" to "All time", "year" to "This year").forEach { (id, label) ->
-            val isSelected = selected == id
-            Box(
-                modifier = Modifier
-                    .heightIn(min = 32.dp)
-                    .clip(RoundedCornerShape(6.dp))
-                    .background(if (isSelected) primaryColor.copy(alpha = 0.18f) else Color.Transparent)
-                    .clickable { onSelect(id) }
-                    .padding(horizontal = 10.dp, vertical = 6.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = label,
-                    fontFamily = appFont,
-                    fontSize = 11.sp,
-                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                    color = if (isSelected) accentTextColor else secondaryTextColor
-                )
-            }
-        }
-    }
-}
-

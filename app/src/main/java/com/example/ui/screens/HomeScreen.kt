@@ -1,23 +1,57 @@
 package com.example.ui.screens
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.pager.PagerState
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Snackbar
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -25,11 +59,14 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.data.HabitEntry
 import com.example.ui.FocusSessionState
 import com.example.ui.HabitStats
 import com.example.ui.HabitViewModel
+import com.example.ui.ResolvedThemePalette
 import com.example.ui.ThemeStyles
 import com.example.ui.TodayDashboardState
 import com.example.ui.TodayHabitItem
@@ -37,8 +74,13 @@ import com.example.ui.TrackerConfig
 import com.example.ui.VacationPauseHelper
 import com.example.ui.VacationPauseState
 import com.example.ui.components.ConfettiCelebration
+import com.example.ui.components.LiquidGlassFab
+import com.example.ui.components.LiquidGlassTier
+import com.example.ui.components.LocalEtchaPalette
+import com.example.ui.components.LocalFloatingDockBottomPadding
+import com.example.ui.components.LocalReducedMotion
 import com.example.ui.components.MotionSpecs
-import com.example.ui.components.surface3DCard
+import com.example.ui.components.liquidGlassSurface
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.temporal.ChronoUnit
@@ -81,7 +123,8 @@ data class HomeThemeConfig(
     val neutralWellColor: Color = ThemeStyles.getNeutralWellColor(selectedTheme),
     val dangerColor: Color = ThemeStyles.semanticDangerColor(ThemeStyles.isLightColor(modalBgColor.copy(alpha = 1f))),
     val onDangerColor: Color = ThemeStyles.contrastOn(dangerColor),
-    val positiveColor: Color = ThemeStyles.semanticPositiveColor(ThemeStyles.isLightColor(modalBgColor.copy(alpha = 1f)))
+    val positiveColor: Color = ThemeStyles.semanticPositiveColor(ThemeStyles.isLightColor(modalBgColor.copy(alpha = 1f))),
+    val palette: ResolvedThemePalette = ThemeStyles.resolvePalette(selectedTheme)
 )
 
 @Composable
@@ -92,9 +135,10 @@ fun HomeScreen(
     onNavigateToReports: (String) -> Unit = {},
     onNavigateToHistory: (String) -> Unit = {}
 ) {
-    val dayRolloverHour by viewModel.dayRolloverHour.collectAsState()
-    val celebrationsEnabled by viewModel.celebrationsEnabled.collectAsState()
+    val dayRolloverHour by viewModel.dayRolloverHour.collectAsStateWithLifecycle()
+    val celebrationsEnabled by viewModel.celebrationsEnabled.collectAsStateWithLifecycle()
     val hapticFeedback = LocalHapticFeedback.current
+    val reducedMotion = LocalReducedMotion.current
     var showConfetti by remember { mutableStateOf(false) }
     var selectedRoutineFilter by remember { mutableStateOf("all") }
     var selectedMoodTag by remember { mutableStateOf<String?>("😊") }
@@ -102,7 +146,7 @@ fun HomeScreen(
     val today = remember(dayRolloverHour) { viewModel.getEffectiveToday() }
     val baseMonth = remember { YearMonth.now() }
     val initialPage = remember { 1200 }
-    val pagerState = androidx.compose.foundation.pager.rememberPagerState(
+    val pagerState = rememberPagerState(
         initialPage = initialPage,
         pageCount = { 2400 }
     )
@@ -113,23 +157,22 @@ fun HomeScreen(
         }
     }
 
-    val habitTitle by viewModel.habitTitle.collectAsState()
-    val habitIcon by viewModel.habitIcon.collectAsState()
-    val activeTracker by viewModel.activeTracker.collectAsState()
-    val completionsByDate by viewModel.completionsByDate.collectAsState()
-    val customHex by viewModel.customPrimaryColor.collectAsState()
-    val selectedFontName by viewModel.selectedFont.collectAsState()
-    val calendarCellShapeName by viewModel.calendarCellShape.collectAsState()
-    val checkmarkStyleName by viewModel.checkmarkStyle.collectAsState()
-    val stats by viewModel.stats.collectAsState()
-    val freezeDate by viewModel.streakFreezeDate.collectAsState()
+    val habitTitle by viewModel.habitTitle.collectAsStateWithLifecycle()
+    val habitIcon by viewModel.habitIcon.collectAsStateWithLifecycle()
+    val activeTracker by viewModel.activeTracker.collectAsStateWithLifecycle()
+    val completionsByDate by viewModel.completionsByDate.collectAsStateWithLifecycle()
+    val customHex by viewModel.customPrimaryColor.collectAsStateWithLifecycle()
+    val selectedFontName by viewModel.selectedFont.collectAsStateWithLifecycle()
+    val calendarCellShapeName by viewModel.calendarCellShape.collectAsStateWithLifecycle()
+    val checkmarkStyleName by viewModel.checkmarkStyle.collectAsStateWithLifecycle()
+    val stats by viewModel.stats.collectAsStateWithLifecycle()
+    val freezeDate by viewModel.streakFreezeDate.collectAsStateWithLifecycle()
 
     val dialogState = remember { HomeScreenDialogState() }
-    val snackbarHostState = remember { SnackbarHostState() }
+    val snackbarHostState = remember { androidx.compose.material3.SnackbarHostState() }
 
-    val selectedTheme by viewModel.selectedTheme.collectAsState()
-    val customBgHex by viewModel.customBackgroundColor.collectAsState()
-    val isGlassTheme = ThemeStyles.isGlassTheme(selectedTheme)
+    val selectedTheme by viewModel.selectedTheme.collectAsStateWithLifecycle()
+    val customBgHex by viewModel.customBackgroundColor.collectAsStateWithLifecycle()
 
     val palette = remember(selectedTheme, customHex, customBgHex) {
         ThemeStyles.resolvePalette(selectedTheme, customHex, customBgHex)
@@ -160,20 +203,20 @@ fun HomeScreen(
             neutralWellColor = palette.neutralWell,
             dangerColor = palette.danger,
             onDangerColor = palette.onDanger,
-            positiveColor = palette.positive
+            positiveColor = palette.positive,
+            palette = palette
         )
     }
 
-    val trackers by viewModel.trackers.collectAsState()
-    val archivedTrackers by viewModel.archivedTrackers.collectAsState()
-    val selectedTrackerId by viewModel.selectedTrackerId.collectAsState()
-    val todayDashboard by viewModel.todayDashboard.collectAsState()
-    val isSupporter by viewModel.isSupporter.collectAsState()
-    val supporterBadgeEnabled by viewModel.supporterBadgeEnabled.collectAsState()
-    val supporterVaultFreezes by viewModel.supporterVaultFreezes.collectAsState()
-    val showDemoBanner by viewModel.showDemoBanner.collectAsState()
-    val vacationState by viewModel.vacationState.collectAsState()
-    val focusSession by viewModel.focusSession.collectAsState()
+    val trackers by viewModel.trackers.collectAsStateWithLifecycle()
+    val archivedTrackers by viewModel.archivedTrackers.collectAsStateWithLifecycle()
+    val selectedTrackerId by viewModel.selectedTrackerId.collectAsStateWithLifecycle()
+    val todayDashboard by viewModel.todayDashboard.collectAsStateWithLifecycle()
+    val isSupporter by viewModel.isSupporter.collectAsStateWithLifecycle()
+    val supporterBadgeEnabled by viewModel.supporterBadgeEnabled.collectAsStateWithLifecycle()
+    val showDemoBanner by viewModel.showDemoBanner.collectAsStateWithLifecycle()
+    val vacationState by viewModel.vacationState.collectAsStateWithLifecycle()
+    val focusSession by viewModel.focusSession.collectAsStateWithLifecycle()
 
     val triggerQuickCheckInForTracker: (String, String, String?) -> Unit = { trackerId, dateStr, mood ->
         val targetTracker = trackers.find { it.id == trackerId } ?: activeTracker
@@ -181,21 +224,17 @@ fun HomeScreen(
         viewModel.quickIncrementForTracker(trackerId, dateStr, mood) { record ->
             if (isBad) {
                 hapticFeedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-            } else {
-                if (celebrationsEnabled) {
-                    showConfetti = true
-                    hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
-                }
+            } else if (celebrationsEnabled) {
+                showConfetti = true
+                hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
             }
 
             val message = if (isBad) {
                 "Slip logged for ${targetTracker.icon} ${targetTracker.title}"
+            } else if (targetTracker.targetCount > 1) {
+                "Logged ${targetTracker.icon} ${targetTracker.title} (${record.newCount}/${targetTracker.targetCount})"
             } else {
-                if (targetTracker.targetCount > 1) {
-                    "Logged ${targetTracker.icon} ${targetTracker.title} (${record.newCount}/${targetTracker.targetCount})"
-                } else {
-                    "Logged ${targetTracker.icon} ${targetTracker.title}"
-                }
+                "Logged ${targetTracker.icon} ${targetTracker.title}"
             }
 
             coroutineScope.launch {
@@ -217,160 +256,149 @@ fun HomeScreen(
         completionsByDate.filterKeys { it.startsWith(monthPrefix) }.values.flatten().sumOf { it.count }
     }
 
-    Box(
-        modifier = modifier
-            .fillMaxSize()
-            .background(if (isGlassTheme) Color.Transparent else themeConfig.bgColor)
-            .padding(horizontal = 16.dp)
-    ) {
-        ConfettiCelebration(
-            isTriggered = showConfetti,
-            primaryAccent = themeConfig.primaryColor,
-            onFinished = { showConfetti = false }
-        )
+    val navBarBottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val listBottomClearance = LocalFloatingDockBottomPadding.current + navBarBottomInset
 
-        HomeScreenContent(
-            habitTitle = habitTitle,
-            habitIcon = habitIcon,
-            activeTracker = activeTracker,
-            stats = stats,
-            freezeDate = freezeDate,
-            trackers = trackers,
-            selectedTrackerId = selectedTrackerId,
-            archivedCount = archivedTrackers.size,
-            selectedRoutineFilter = selectedRoutineFilter,
-            today = today,
-            todayDashboard = todayDashboard,
-            completionsByDate = completionsByDate,
-            selectedMoodTag = selectedMoodTag,
-            baseMonth = baseMonth,
-            initialPage = initialPage,
-            pagerState = pagerState,
-            currentYearMonth = currentYearMonth,
-            selectedMonthEntriesCount = selectedMonthEntriesCount,
-            showSupporterBadge = isSupporter && supporterBadgeEnabled,
-            showDemoBanner = showDemoBanner,
-            isTwoPane = isTwoPane,
-            vacationState = vacationState,
-            themeConfig = themeConfig,
-            onDismissDemoBanner = { viewModel.dismissDemoBanner() },
-            onClearDemoTracker = { viewModel.clearDemoTracker() },
-            onFreezeClick = { dialogState.showFreezeDialog = true },
-            onFilterChange = { selectedRoutineFilter = it },
-            onSelectTracker = { viewModel.selectTracker(it) },
-            onLongClickTracker = {
-                dialogState.settingsInitialTab = 0
-                dialogState.trackerForSettings = it
-            },
-            onAddTrackerClick = { dialogState.showAddTrackerDialog = true },
-            onOpenArchivedClick = { dialogState.showArchivedHabitsSheet = true },
-            onReorder = { viewModel.reorderTrackers(it) },
-            onDashboardQuickIncrement = { targetTrackerId ->
-                val dashToday = todayDashboard.effectiveToday.toString()
-                triggerQuickCheckInForTracker(targetTrackerId, dashToday, null)
-            },
-            onDashboardOpenDetail = { item ->
-                viewModel.selectTracker(item.tracker.id)
-                dialogState.detailItemForTodaySheet = item
-            },
-            onMoodTagSelect = { selectedMoodTag = it },
-            onQuickCheckIn = { triggerQuickCheckInForTracker(activeTracker.id, today.toString(), selectedMoodTag) },
-            onOpenJournal = {
-                dialogState.journalTargetDate = today
-                dialogState.showDailyJournalDialog = true
-            },
-            onStartFocus = { viewModel.openFocusSheet(activeTracker) },
-            onMonthPickerClick = { dialogState.showMonthPicker = true },
-            onCellClick = { dateStr -> triggerQuickCheckInForTracker(activeTracker.id, dateStr, null) },
-            onCellLongClick = { date -> dialogState.selectedDateForDetails = date }
-        )
-
-        // Floating Quick Add Button
-        val isLight = !palette.isDark
-        FloatingActionButton(
-            onClick = { dialogState.showQuickAddDialog = true },
-            containerColor = themeConfig.primaryColor,
-            contentColor = themeConfig.onPrimaryColor,
-            shape = CircleShape,
-            elevation = FloatingActionButtonDefaults.elevation(
-                defaultElevation = 6.dp,
-                pressedElevation = 2.dp
-            ),
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .padding(bottom = 16.dp, end = 16.dp)
-                .size(56.dp)
-                .surface3DCard(
-                    shape = CircleShape,
-                    isLight = isLight,
-                    primaryColor = themeConfig.primaryColor,
-                    isGlass = isGlassTheme,
-                    elevationDp = 6.dp
-                )
-                .testTag("floating_add_button")
+    CompositionLocalProvider(LocalEtchaPalette provides palette) {
+        Box(
+            modifier = modifier
+                .fillMaxSize()
+                .padding(horizontal = 16.dp)
         ) {
-            Icon(
-                imageVector = Icons.Default.Add,
+            ConfettiCelebration(
+                isTriggered = showConfetti,
+                primaryAccent = themeConfig.primaryColor,
+                onFinished = { showConfetti = false }
+            )
+
+            HomeScreenContent(
+                habitTitle = habitTitle,
+                habitIcon = habitIcon,
+                activeTracker = activeTracker,
+                stats = stats,
+                freezeDate = freezeDate,
+                trackers = trackers,
+                selectedTrackerId = selectedTrackerId,
+                archivedCount = archivedTrackers.size,
+                selectedRoutineFilter = selectedRoutineFilter,
+                today = today,
+                todayDashboard = todayDashboard,
+                completionsByDate = completionsByDate,
+                selectedMoodTag = selectedMoodTag,
+                baseMonth = baseMonth,
+                initialPage = initialPage,
+                pagerState = pagerState,
+                currentYearMonth = currentYearMonth,
+                selectedMonthEntriesCount = selectedMonthEntriesCount,
+                showSupporterBadge = isSupporter && supporterBadgeEnabled,
+                showDemoBanner = showDemoBanner,
+                isTwoPane = isTwoPane,
+                reducedMotion = reducedMotion,
+                listBottomClearance = listBottomClearance,
+                vacationState = vacationState,
+                themeConfig = themeConfig,
+                onDismissDemoBanner = { viewModel.dismissDemoBanner() },
+                onClearDemoTracker = { viewModel.clearDemoTracker() },
+                onFreezeClick = { dialogState.showFreezeDialog = true },
+                onFilterChange = { selectedRoutineFilter = it },
+                onSelectTracker = { viewModel.selectTracker(it) },
+                onLongClickTracker = {
+                    dialogState.settingsInitialTab = 0
+                    dialogState.trackerForSettings = it
+                },
+                onAddTrackerClick = { dialogState.showAddTrackerDialog = true },
+                onOpenArchivedClick = { dialogState.showArchivedHabitsSheet = true },
+                onReorder = { viewModel.reorderTrackers(it) },
+                onDashboardQuickIncrement = { targetTrackerId ->
+                    val dashToday = todayDashboard.effectiveToday.toString()
+                    triggerQuickCheckInForTracker(targetTrackerId, dashToday, null)
+                },
+                onDashboardOpenDetail = { item ->
+                    viewModel.selectTracker(item.tracker.id)
+                    dialogState.detailItemForTodaySheet = item
+                },
+                onMoodTagSelect = { selectedMoodTag = it },
+                onQuickCheckIn = { triggerQuickCheckInForTracker(activeTracker.id, today.toString(), selectedMoodTag) },
+                onOpenJournal = {
+                    dialogState.journalTargetDate = today
+                    dialogState.showDailyJournalDialog = true
+                },
+                onStartFocus = { viewModel.openFocusSheet(activeTracker) },
+                onMonthPickerClick = { dialogState.showMonthPicker = true },
+                onCellClick = { dateStr -> triggerQuickCheckInForTracker(activeTracker.id, dateStr, null) },
+                onCellLongClick = { date -> dialogState.selectedDateForDetails = date }
+            )
+
+            // Redesigned Liquid Glass FAB floating cleanly above the dock / corner
+            LiquidGlassFab(
+                onClick = { dialogState.showQuickAddDialog = true },
+                icon = Icons.Default.Add,
                 contentDescription = "Log Event Today",
-                modifier = Modifier.size(28.dp)
+                palette = palette,
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .navigationBarsPadding()
+                    .padding(bottom = if (isTwoPane) 20.dp else 90.dp, end = 4.dp)
+                    .testTag("floating_add_button")
             )
-        }
 
-        // Floating Snackbar
-        SnackbarHost(
-            hostState = snackbarHostState,
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .padding(bottom = 76.dp)
-                .testTag("undo_snackbar")
-        ) { snackbarData ->
-            val snackContainer = if (isLight) Color(0xFF1C1F26) else themeConfig.modalBgColor
-            val snackContent = if (isLight) Color.White else themeConfig.textColor
-            val snackAction = ThemeStyles.accentOnSurface(
-                accent = themeConfig.primaryColor,
-                surface = snackContainer,
-                fallbackInk = snackContent
-            )
-            Snackbar(
-                snackbarData = snackbarData,
-                containerColor = snackContainer,
-                contentColor = snackContent,
-                actionColor = snackAction,
-                shape = RoundedCornerShape(12.dp),
-                modifier = Modifier.surface3DCard(
-                    shape = RoundedCornerShape(12.dp),
-                    isLight = false,
-                    primaryColor = themeConfig.primaryColor,
-                    isGlass = false,
-                    elevationDp = 8.dp
+            // Floating Liquid Glass Undo Snackbar above the dock & FAB
+            SnackbarHost(
+                hostState = snackbarHostState,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .navigationBarsPadding()
+                    .padding(bottom = if (isTwoPane) 84.dp else 156.dp)
+                    .testTag("undo_snackbar")
+            ) { snackbarData ->
+                val snackShape = RoundedCornerShape(16.dp)
+                Snackbar(
+                    snackbarData = snackbarData,
+                    containerColor = Color.Transparent,
+                    contentColor = palette.textPrimary,
+                    actionColor = palette.accentOnSurface,
+                    shape = snackShape,
+                    modifier = Modifier
+                        .shadow(
+                            elevation = 12.dp,
+                            shape = snackShape,
+                            ambientColor = palette.ambientShadow,
+                            spotColor = palette.ambientShadow
+                        )
+                        .clip(snackShape)
+                        .liquidGlassSurface(
+                            shape = snackShape,
+                            palette = palette,
+                            tier = LiquidGlassTier.MODAL
+                        )
                 )
+            }
+
+            HomeScreenDialogsHost(
+                viewModel = viewModel,
+                dialogState = dialogState,
+                themeConfig = themeConfig,
+                activeTracker = activeTracker,
+                trackers = trackers,
+                archivedTrackers = archivedTrackers,
+                completionsByDate = completionsByDate,
+                currentYearMonth = currentYearMonth,
+                today = todayDashboard.effectiveToday,
+                vacationState = vacationState,
+                focusSession = focusSession,
+                onYearMonthSelected = { selectedYM ->
+                    val monthsDiff = ChronoUnit.MONTHS.between(baseMonth, selectedYM).toInt()
+                    coroutineScope.launch {
+                        pagerState.scrollToPage(initialPage + monthsDiff)
+                    }
+                },
+                onQuickCheckIn = { targetId, dateStr, mood ->
+                    triggerQuickCheckInForTracker(targetId, dateStr, mood)
+                },
+                onNavigateToHistory = onNavigateToHistory,
+                onNavigateToReports = onNavigateToReports
             )
         }
-
-        HomeScreenDialogsHost(
-            viewModel = viewModel,
-            dialogState = dialogState,
-            themeConfig = themeConfig,
-            activeTracker = activeTracker,
-            trackers = trackers,
-            archivedTrackers = archivedTrackers,
-            completionsByDate = completionsByDate,
-            currentYearMonth = currentYearMonth,
-            today = todayDashboard.effectiveToday,
-            vacationState = vacationState,
-            focusSession = focusSession,
-            onYearMonthSelected = { selectedYM ->
-                val monthsDiff = ChronoUnit.MONTHS.between(baseMonth, selectedYM).toInt()
-                coroutineScope.launch {
-                    pagerState.scrollToPage(initialPage + monthsDiff)
-                }
-            },
-            onQuickCheckIn = { targetId, dateStr, mood ->
-                triggerQuickCheckInForTracker(targetId, dateStr, mood)
-            },
-            onNavigateToHistory = onNavigateToHistory,
-            onNavigateToReports = onNavigateToReports
-        )
     }
 }
 
@@ -397,6 +425,8 @@ private fun HomeScreenContent(
     showSupporterBadge: Boolean,
     showDemoBanner: Boolean,
     isTwoPane: Boolean,
+    reducedMotion: Boolean,
+    listBottomClearance: Dp,
     vacationState: VacationPauseState,
     themeConfig: HomeThemeConfig,
     onDismissDemoBanner: () -> Unit,
@@ -430,7 +460,7 @@ private fun HomeScreenContent(
 
     if (isTwoPane) {
         Column(modifier = Modifier.fillMaxSize()) {
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(6.dp))
 
             HomeHeaderRow(
                 habitIcon = habitIcon,
@@ -449,8 +479,8 @@ private fun HomeScreenContent(
 
             AnimatedVisibility(
                 visible = showDemoBanner,
-                enter = expandVertically(animationSpec = MotionSpecs.CardRevealSizeSpring) + fadeIn(tween(220)),
-                exit = shrinkVertically(animationSpec = MotionSpecs.CardRevealSizeSpring) + fadeOut(tween(160))
+                enter = if (reducedMotion) EnterTransition.None else expandVertically(animationSpec = MotionSpecs.CardRevealSizeSpring) + fadeIn(tween(200)),
+                exit = if (reducedMotion) ExitTransition.None else shrinkVertically(animationSpec = MotionSpecs.CardRevealSizeSpring) + fadeOut(tween(140))
             ) {
                 DemoTrackerBannerCard(
                     themeConfig = themeConfig,
@@ -472,8 +502,8 @@ private fun HomeScreenContent(
                     modifier = Modifier
                         .weight(0.95f)
                         .fillMaxHeight(),
-                    contentPadding = PaddingValues(bottom = 24.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                    contentPadding = PaddingValues(bottom = listBottomClearance),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     item(key = "habit_bar") {
                         HomeHabitBar(
@@ -537,7 +567,7 @@ private fun HomeScreenContent(
                     modifier = Modifier
                         .weight(1.05f)
                         .fillMaxHeight(),
-                    contentPadding = PaddingValues(bottom = 24.dp)
+                    contentPadding = PaddingValues(bottom = listBottomClearance)
                 ) {
                     item(key = "calendar_section") {
                         HomeCalendarSection(
@@ -570,8 +600,8 @@ private fun HomeScreenContent(
     } else {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(top = 8.dp, bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
+            contentPadding = PaddingValues(top = 6.dp, bottom = listBottomClearance),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             item(key = "header") {
                 HomeHeaderRow(
@@ -903,15 +933,15 @@ private fun HomeScreenDialogsHost(
     }
 
     if (dialogState.showFreezeDialog) {
-        val isSupporter by viewModel.isSupporter.collectAsState()
-        val vaultFreezes by viewModel.supporterVaultFreezes.collectAsState()
-        val activeFreezeDate by viewModel.streakFreezeDate.collectAsState()
+        val isSupporter by viewModel.isSupporter.collectAsStateWithLifecycle()
+        val vaultFreezes by viewModel.supporterVaultFreezes.collectAsStateWithLifecycle()
+        val activeFreezeDate by viewModel.streakFreezeDate.collectAsStateWithLifecycle()
         val isAlreadyFrozenToday = activeFreezeDate == today.toString()
 
         AlertDialog(
             onDismissRequest = { dialogState.showFreezeDialog = false },
             containerColor = themeConfig.modalBgColor,
-            shape = DesignTokens.CardShape,
+            shape = RoundedCornerShape(24.dp),
             title = {
                 Text(
                     text = if (isAlreadyFrozenToday) "🧊 Streak Freeze Active" else "🛡️ Streak Freeze & Vault",

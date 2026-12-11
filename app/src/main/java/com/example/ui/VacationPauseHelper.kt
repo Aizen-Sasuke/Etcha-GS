@@ -12,18 +12,50 @@ data class VacationPauseState(
     val globalEndDate: String? = null
 )
 
+@Immutable
+data class ParsedVacationBounds(
+    val globalEnabled: Boolean,
+    val globalStart: LocalDate?,
+    val globalEnd: LocalDate?,
+    val trackerPausedUntil: LocalDate?
+) {
+    fun isPausedOn(date: LocalDate): Boolean {
+        if (globalEnabled) {
+            val inGlobal = when {
+                globalStart != null && globalEnd != null -> !date.isBefore(globalStart) && !date.isAfter(globalEnd)
+                globalStart != null -> !date.isBefore(globalStart)
+                globalEnd != null -> !date.isAfter(globalEnd)
+                else -> true
+            }
+            if (inGlobal) return true
+        }
+        val until = trackerPausedUntil ?: return false
+        return !date.isAfter(until)
+    }
+}
+
 object VacationPauseHelper {
     const val KEY_VACATION_ENABLED = "vacation_enabled"
     const val KEY_VACATION_START = "vacation_start_date"
     const val KEY_VACATION_END = "vacation_end_date"
 
     private val DISPLAY_FMT = DateTimeFormatter.ofPattern("MMM d", Locale.US)
+    private val ISO_FMT = DateTimeFormatter.ISO_LOCAL_DATE
 
     fun fromPreferences(preferences: Map<String, String>): VacationPauseState {
         return VacationPauseState(
             globalEnabled = preferences[KEY_VACATION_ENABLED] == "true",
             globalStartDate = preferences[KEY_VACATION_START]?.takeIf { it.isNotBlank() },
             globalEndDate = preferences[KEY_VACATION_END]?.takeIf { it.isNotBlank() }
+        )
+    }
+
+    fun parseBounds(vacation: VacationPauseState, pausedUntilDate: String?): ParsedVacationBounds {
+        return ParsedVacationBounds(
+            globalEnabled = vacation.globalEnabled,
+            globalStart = if (vacation.globalEnabled) parseOrNull(vacation.globalStartDate) else null,
+            globalEnd = if (vacation.globalEnabled) parseOrNull(vacation.globalEndDate) else null,
+            trackerPausedUntil = parseOrNull(pausedUntilDate)
         )
     }
 
@@ -81,9 +113,13 @@ object VacationPauseHelper {
         return "Paused until ${pausedUntil.format(DISPLAY_FMT)}"
     }
 
-    private fun parseOrNull(raw: String?): LocalDate? = try {
-        raw?.trim()?.takeIf { it.isNotEmpty() }?.let { LocalDate.parse(it) }
-    } catch (_: Exception) {
-        null
+    private fun parseOrNull(raw: String?): LocalDate? {
+        val clean = raw?.trim() ?: return null
+        if (clean.isEmpty()) return null
+        return try {
+            LocalDate.parse(clean, ISO_FMT)
+        } catch (_: Exception) {
+            null
+        }
     }
 }

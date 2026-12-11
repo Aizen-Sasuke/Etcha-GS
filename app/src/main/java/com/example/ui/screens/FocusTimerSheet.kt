@@ -3,7 +3,6 @@ package com.example.ui.screens
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -38,6 +37,10 @@ import com.example.ui.FocusMode
 import com.example.ui.FocusPhase
 import com.example.ui.FocusSessionState
 import com.example.ui.ThemeStyles
+import com.example.ui.components.LiquidGlassCard
+import com.example.ui.components.LiquidGlassPill
+import com.example.ui.components.LiquidGlassTier
+import com.example.ui.components.LocalEtchaPalette
 import com.example.ui.components.recessedWell
 import kotlinx.coroutines.delay
 
@@ -62,6 +65,7 @@ fun FocusTimerSheet(
 ) {
     if (!session.isSheetVisible) return
 
+    val palette = LocalEtchaPalette.current
     val isLight = ThemeStyles.isLightTheme(selectedTheme)
     val onPrimary = ThemeStyles.contrastOn(primaryColor)
     val primaryAccent = ThemeStyles.accentOnSurface(primaryColor, cardBgColor.copy(alpha = 1f), fallbackInk = textColor)
@@ -107,7 +111,6 @@ fun FocusTimerSheet(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // Header
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -163,7 +166,6 @@ fun FocusTimerSheet(
                 }
             }
 
-            // Mode selector pills
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -201,12 +203,13 @@ fun FocusTimerSheet(
                 }
             }
 
-            // Completed/Break Banner
             if (session.phase == FocusPhase.COMPLETED) {
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = primaryColor.copy(alpha = 0.14f)),
-                    border = BorderStroke(1.dp, primaryColor.copy(alpha = 0.45f)),
-                    shape = RoundedCornerShape(12.dp),
+                LiquidGlassCard(
+                    palette = palette,
+                    tier = LiquidGlassTier.SUBTLE,
+                    overrideFill = primaryColor.copy(alpha = 0.14f),
+                    shape = RoundedCornerShape(14.dp),
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
@@ -214,13 +217,11 @@ fun FocusTimerSheet(
                         fontFamily = appFont,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Bold,
-                        color = primaryAccent,
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
+                        color = primaryAccent
                     )
                 }
             }
 
-            // Circular Canvas Progress Ring + Tabular Readout
             Box(
                 modifier = Modifier
                     .size(210.dp)
@@ -279,7 +280,6 @@ fun FocusTimerSheet(
                 }
             }
 
-            // Preset durations when idle or completed and not stopwatch
             if (!session.isRunning && session.mode != FocusMode.STOPWATCH && !session.isBreakPhase) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -287,34 +287,29 @@ fun FocusTimerSheet(
                 ) {
                     listOf(10, 25, 45, 60).forEach { mins ->
                         val isSel = session.targetDurationMinutes == mins
-                        Box(
+                        LiquidGlassPill(
+                            selected = isSel,
+                            palette = palette,
+                            shape = RoundedCornerShape(10.dp),
+                            onClick = { onSelectDuration(mins) },
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
                             modifier = Modifier
                                 .weight(1f)
                                 .heightIn(min = 40.dp)
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(if (isSel) primaryColor.copy(alpha = 0.2f) else borderColor.copy(alpha = 0.16f))
-                                .border(
-                                    width = if (isSel) 1.dp else 0.5.dp,
-                                    color = if (isSel) primaryColor else borderColor,
-                                    shape = RoundedCornerShape(10.dp)
-                                )
-                                .clickable { onSelectDuration(mins) }
-                                .testTag("focus_preset_${mins}m"),
-                            contentAlignment = Alignment.Center
+                                .testTag("focus_preset_${mins}m")
                         ) {
                             Text(
                                 text = "${mins}m",
                                 fontFamily = appFont,
                                 fontSize = 12.sp,
                                 fontWeight = if (isSel) FontWeight.Bold else FontWeight.Medium,
-                                color = if (isSel) primaryAccent else textColor
+                                color = if (isSel) onPrimary else textColor
                             )
                         }
                     }
                 }
             }
 
-            // Primary Controls
             Row(
                 modifier = Modifier
                     .fillMaxWidth()

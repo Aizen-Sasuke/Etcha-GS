@@ -1,6 +1,8 @@
 package com.example.ui.screens
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -9,47 +11,70 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.DateRange
-import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.ui.ThemeStyles
 import com.example.ui.TodayDashboardState
 import com.example.ui.TodayHabitItem
 import com.example.ui.TodayHabitStatus
-import com.example.ui.TrackerConfig
 import com.example.ui.components.AnimatedNumberText
+import com.example.ui.components.LiquidGlassCard
+import com.example.ui.components.LiquidGlassTier
+import com.example.ui.components.LocalEtchaPalette
+import com.example.ui.components.LocalReducedMotion
 import com.example.ui.components.MotionSpecs
+import com.example.ui.components.liquidGlassSurface
 import com.example.ui.components.recessedWell
-import com.example.ui.components.surface3DCard
+import com.example.ui.components.springPressScale
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
+private val DASHBOARD_DATE_FORMATTER = DateTimeFormatter.ofPattern("EEE, MMM d", Locale.US)
+
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun UnifiedTodayDashboardCard(
     dashboard: TodayDashboardState,
@@ -60,13 +85,14 @@ fun UnifiedTodayDashboardCard(
     onOpenHabitDetail: (TodayHabitItem) -> Unit,
     onAddTrackerClick: () -> Unit
 ) {
+    val palette = LocalEtchaPalette.current
+    val reducedMotion = LocalReducedMotion.current
     val primaryColor = themeConfig.primaryColor
     val textColor = themeConfig.textColor
     val secondaryTextColor = themeConfig.secondaryTextColor
-    val cardBgColor = themeConfig.cardBgColor
     val borderColor = themeConfig.borderColor
     val appFont = themeConfig.appFont
-    val isLight = ThemeStyles.isLightTheme(themeConfig.selectedTheme)
+    val isLight = !palette.isDark
     val onPrimaryTextColor = themeConfig.onPrimaryColor
     val primaryAccentTextColor = themeConfig.accentTextColor
 
@@ -92,40 +118,42 @@ fun UnifiedTodayDashboardCard(
         dashboard.restAndProtectedItems.filter(filterMatches)
     }
 
-    val animatedProgress by animateFloatAsState(
-        targetValue = dashboard.overallProgress.coerceIn(0f, 1f),
-        animationSpec = tween(durationMillis = 300),
-        label = "today_overall_progress"
-    )
+    val targetProgress = dashboard.overallProgress.coerceIn(0f, 1f)
+    val animatedProgress = if (reducedMotion) {
+        targetProgress
+    } else {
+        animateFloatAsState(
+            targetValue = targetProgress,
+            animationSpec = tween(durationMillis = 260),
+            label = "today_overall_progress"
+        ).value
+    }
     val progressPercent = (dashboard.overallProgress * 100).toInt()
     val dateHeader = remember(dashboard.effectiveToday) {
-        dashboard.effectiveToday.format(DateTimeFormatter.ofPattern("EEE, MMM d", Locale.US))
+        dashboard.effectiveToday.format(DASHBOARD_DATE_FORMATTER)
     }
+    val heroShape = RoundedCornerShape(22.dp)
 
-    val isGlass = ThemeStyles.isGlassTheme(themeConfig.selectedTheme)
-    Card(
-        colors = CardDefaults.cardColors(containerColor = cardBgColor),
-        border = ThemeStyles.getGlassBorderStroke(themeConfig.selectedTheme),
-        shape = DesignTokens.CardShape,
+    LiquidGlassCard(
+        palette = palette,
+        tier = LiquidGlassTier.ELEVATED,
+        shape = heroShape,
+        contentPadding = PaddingValues(16.dp),
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 6.dp)
-            .surface3DCard(
-                shape = DesignTokens.CardShape,
-                isLight = isLight,
-                primaryColor = primaryColor,
-                isGlass = isGlass,
-                elevationDp = 6.dp
+            .padding(vertical = 2.dp)
+            .shadow(
+                elevation = 10.dp,
+                shape = heroShape,
+                ambientColor = palette.ambientShadow,
+                spotColor = palette.ambientShadow
             )
             .testTag("today_dashboard_card")
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(DesignTokens.CardPadding),
+            modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            // Header + Overall Progress Summary
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -134,10 +162,11 @@ fun UnifiedTodayDashboardCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(
-                    modifier = Modifier.weight(1f).padding(end = 8.dp),
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(end = 8.dp),
                     verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
-                    @OptIn(ExperimentalLayoutApi::class)
                     FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                         verticalArrangement = Arrangement.spacedBy(4.dp)
@@ -145,7 +174,7 @@ fun UnifiedTodayDashboardCard(
                         Text(
                             text = "Today Overview",
                             fontFamily = appFont,
-                            fontSize = 15.sp,
+                            fontSize = 15.5.sp,
                             fontWeight = FontWeight.Bold,
                             color = textColor,
                             modifier = Modifier.align(Alignment.CenterVertically)
@@ -206,7 +235,7 @@ fun UnifiedTodayDashboardCard(
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(10.dp))
-                            .background(primaryColor.copy(alpha = 0.15f))
+                            .background(primaryColor.copy(alpha = 0.16f))
                             .padding(horizontal = 9.dp, vertical = 4.dp)
                             .testTag("today_overall_percentage")
                     ) {
@@ -219,14 +248,18 @@ fun UnifiedTodayDashboardCard(
                             color = primaryAccentTextColor
                         )
                     }
-                    val arrowRotation by animateFloatAsState(
-                        targetValue = if (isCardExpanded) 180f else 0f,
-                        animationSpec = spring(
-                            dampingRatio = Spring.DampingRatioMediumBouncy,
-                            stiffness = Spring.StiffnessMedium
-                        ),
-                        label = "today_expand_arrow"
-                    )
+                    val arrowRotation = if (reducedMotion) {
+                        if (isCardExpanded) 180f else 0f
+                    } else {
+                        animateFloatAsState(
+                            targetValue = if (isCardExpanded) 180f else 0f,
+                            animationSpec = spring(
+                                dampingRatio = Spring.DampingRatioMediumBouncy,
+                                stiffness = Spring.StiffnessMedium
+                            ),
+                            label = "today_expand_arrow"
+                        ).value
+                    }
                     Icon(
                         imageVector = Icons.Default.KeyboardArrowDown,
                         contentDescription = if (isCardExpanded) "Collapse Today Overview" else "Expand Today Overview",
@@ -250,14 +283,11 @@ fun UnifiedTodayDashboardCard(
                     trackColor = borderColor.copy(alpha = 0.28f)
                 )
 
-                // Compact Status & Next Reminder Row (wraps cleanly on narrow/scaled screens)
-                @OptIn(ExperimentalLayoutApi::class)
                 FlowRow(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    @OptIn(ExperimentalLayoutApi::class)
                     FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                         verticalArrangement = Arrangement.spacedBy(4.dp)
@@ -315,8 +345,8 @@ fun UnifiedTodayDashboardCard(
 
             AnimatedVisibility(
                 visible = isCardExpanded,
-                enter = expandVertically(animationSpec = MotionSpecs.CardRevealSizeSpring) + fadeIn(tween(200)),
-                exit = shrinkVertically(animationSpec = MotionSpecs.CardRevealSizeSpring) + fadeOut(tween(140))
+                enter = if (reducedMotion) EnterTransition.None else expandVertically(animationSpec = MotionSpecs.CardRevealSizeSpring) + fadeIn(tween(180)),
+                exit = if (reducedMotion) ExitTransition.None else shrinkVertically(animationSpec = MotionSpecs.CardRevealSizeSpring) + fadeOut(tween(130))
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (dashboard.totalActiveCount == 0) {
@@ -324,7 +354,7 @@ fun UnifiedTodayDashboardCard(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(12.dp))
-                                .background(borderColor.copy(alpha = 0.14f))
+                                .background(palette.subtleGlassSurface)
                                 .clickable { onAddTrackerClick() }
                                 .padding(12.dp),
                             horizontalArrangement = Arrangement.SpaceBetween,
@@ -346,14 +376,9 @@ fun UnifiedTodayDashboardCard(
                             )
                         }
                     } else {
-                        // 1. Needs Attention / In-Progress Items
                         if (filteredAttention.isNotEmpty()) {
                             val visibleLimit = 5
-                            val shownAttention = if (showAllAttention) {
-                                filteredAttention
-                            } else {
-                                filteredAttention.take(visibleLimit)
-                            }
+                            val shownAttention = if (showAllAttention) filteredAttention else filteredAttention.take(visibleLimit)
                             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 shownAttention.forEach { item ->
                                     TodayAttentionHabitRow(
@@ -361,6 +386,7 @@ fun UnifiedTodayDashboardCard(
                                         isSelected = item.tracker.id == selectedTrackerId,
                                         themeConfig = themeConfig,
                                         isLight = isLight,
+                                        reducedMotion = reducedMotion,
                                         primaryAccentTextColor = primaryAccentTextColor,
                                         onPrimaryTextColor = onPrimaryTextColor,
                                         onQuickIncrement = { onQuickIncrement(item.tracker.id) },
@@ -375,11 +401,7 @@ fun UnifiedTodayDashboardCard(
                                             .heightIn(min = 36.dp)
                                     ) {
                                         Text(
-                                            text = if (showAllAttention) {
-                                                "Show fewer"
-                                            } else {
-                                                "Show all ${filteredAttention.size} needing attention"
-                                            },
+                                            text = if (showAllAttention) "Show fewer" else "Show all ${filteredAttention.size} needing attention",
                                             fontFamily = appFont,
                                             fontSize = 11.5.sp,
                                             fontWeight = FontWeight.SemiBold,
@@ -392,9 +414,9 @@ fun UnifiedTodayDashboardCard(
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .background(primaryColor.copy(alpha = 0.08f))
-                                    .padding(horizontal = 12.dp, vertical = 8.dp)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(primaryColor.copy(alpha = 0.09f))
+                                    .padding(horizontal = 12.dp, vertical = 9.dp)
                             ) {
                                 Text(
                                     text = if (selectedRoutineFilter == "all") {
@@ -410,7 +432,6 @@ fun UnifiedTodayDashboardCard(
                             }
                         }
 
-                        // 2. Avoidance / Bad Habits Section (Calm Clean-Day Status or Slip Feedback)
                         if (filteredAvoidance.isNotEmpty()) {
                             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 filteredAvoidance.forEach { item ->
@@ -418,14 +439,13 @@ fun UnifiedTodayDashboardCard(
                                         item = item,
                                         isSelected = item.tracker.id == selectedTrackerId,
                                         themeConfig = themeConfig,
-                                        isLight = isLight,
+                                        reducedMotion = reducedMotion,
                                         onOpenDetails = { onOpenHabitDetail(item) }
                                     )
                                 }
                             }
                         }
 
-                        // 3. Collapsible Completed Today Drawer
                         if (filteredCompleted.isNotEmpty()) {
                             CollapsibleDashboardGroup(
                                 title = "✓ Completed today (${filteredCompleted.size})",
@@ -433,13 +453,13 @@ fun UnifiedTodayDashboardCard(
                                 onToggle = { showCompletedGroup = !showCompletedGroup },
                                 items = filteredCompleted,
                                 themeConfig = themeConfig,
+                                reducedMotion = reducedMotion,
                                 primaryAccentTextColor = primaryAccentTextColor,
                                 testTagName = "dashboard_completed_toggle",
                                 onItemClick = onOpenHabitDetail
                             )
                         }
 
-                        // 4. Collapsible Rest Days, Paused, Weekly Goal Met & Frozen Drawer
                         if (filteredRest.isNotEmpty()) {
                             CollapsibleDashboardGroup(
                                 title = "🛋️ Rest, Paused & Frozen (${filteredRest.size})",
@@ -447,6 +467,7 @@ fun UnifiedTodayDashboardCard(
                                 onToggle = { showRestGroup = !showRestGroup },
                                 items = filteredRest,
                                 themeConfig = themeConfig,
+                                reducedMotion = reducedMotion,
                                 primaryAccentTextColor = primaryAccentTextColor,
                                 testTagName = "dashboard_rest_toggle",
                                 onItemClick = onOpenHabitDetail
@@ -464,7 +485,7 @@ private fun DashboardStatChip(
     label: String,
     bg: Color,
     fg: Color,
-    appFont: androidx.compose.ui.text.font.FontFamily
+    appFont: FontFamily
 ) {
     Box(
         modifier = Modifier
@@ -489,37 +510,32 @@ private fun TodayAttentionHabitRow(
     isSelected: Boolean,
     themeConfig: HomeThemeConfig,
     isLight: Boolean,
+    reducedMotion: Boolean,
     primaryAccentTextColor: Color,
     onPrimaryTextColor: Color,
     onQuickIncrement: () -> Unit,
     onOpenDetails: () -> Unit
 ) {
-    val rowBg = if (isSelected) {
-        themeConfig.primaryColor.copy(alpha = 0.08f)
-    } else if (isLight) {
-        themeConfig.borderColor.copy(alpha = 0.14f)
-    } else {
-        themeConfig.neutralWellColor
-    }
+    val palette = LocalEtchaPalette.current
+    val rowShape = RoundedCornerShape(14.dp)
+    val rowBg = if (isSelected) themeConfig.primaryColor.copy(alpha = 0.11f) else palette.subtleGlassSurface
 
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 52.dp)
-            .surface3DCard(
-                shape = RoundedCornerShape(12.dp),
-                isLight = isLight,
-                primaryColor = themeConfig.primaryColor,
-                isGlass = ThemeStyles.isGlassTheme(themeConfig.selectedTheme),
-                elevationDp = if (isSelected) 4.dp else 2.dp
+            .clip(rowShape)
+            .liquidGlassSurface(
+                shape = rowShape,
+                palette = palette,
+                tier = LiquidGlassTier.SUBTLE,
+                overrideFill = rowBg
             )
-            .clip(RoundedCornerShape(12.dp))
-            .background(rowBg)
-            .border(
-                width = if (isSelected) 1.dp else 0.5.dp,
-                color = if (isSelected) themeConfig.primaryColor.copy(alpha = 0.5f) else themeConfig.borderColor.copy(alpha = 0.7f),
-                shape = RoundedCornerShape(12.dp)
+            .then(
+                if (isSelected) Modifier.border(1.dp, themeConfig.primaryColor.copy(alpha = 0.55f), rowShape)
+                else Modifier
             )
+            .springPressScale(enabled = !reducedMotion, pressedScale = 0.985f, depressDp = 0.5.dp)
             .clickable { onOpenDetails() }
             .padding(horizontal = 10.dp, vertical = 8.dp)
             .testTag("dashboard_habit_row_${item.tracker.id}"),
@@ -527,7 +543,9 @@ private fun TodayAttentionHabitRow(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Row(
-            modifier = Modifier.weight(1f).padding(end = 8.dp),
+            modifier = Modifier
+                .weight(1f)
+                .padding(end = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
@@ -582,14 +600,18 @@ private fun TodayAttentionHabitRow(
                     } else {
                         (item.weeklyCompletedDays.toFloat() / item.weeklyTarget.coerceAtLeast(1).toFloat()).coerceIn(0f, 1f)
                     }
-                    val animatedBarProgress by animateFloatAsState(
-                        targetValue = barProgress,
-                        animationSpec = spring(
-                            dampingRatio = Spring.DampingRatioNoBouncy,
-                            stiffness = Spring.StiffnessMediumLow
-                        ),
-                        label = "row_progress_${item.tracker.id}"
-                    )
+                    val animatedBarProgress = if (reducedMotion) {
+                        barProgress
+                    } else {
+                        animateFloatAsState(
+                            targetValue = barProgress,
+                            animationSpec = spring(
+                                dampingRatio = Spring.DampingRatioNoBouncy,
+                                stiffness = Spring.StiffnessMediumLow
+                            ),
+                            label = "row_progress_${item.tracker.id}"
+                        ).value
+                    }
                     LinearProgressIndicator(
                         progress = { animatedBarProgress },
                         modifier = Modifier
@@ -617,6 +639,7 @@ private fun TodayAttentionHabitRow(
                 .widthIn(min = 84.dp)
                 .heightIn(min = DesignTokens.ActionButtonHeight)
                 .defaultMinSize(minWidth = 84.dp, minHeight = DesignTokens.ActionButtonHeight)
+                .springPressScale(enabled = !reducedMotion, pressedScale = 0.94f)
                 .testTag("dashboard_action_${item.tracker.id}")
         ) {
             Text(
@@ -634,39 +657,35 @@ private fun TodayAvoidanceHabitRow(
     item: TodayHabitItem,
     isSelected: Boolean,
     themeConfig: HomeThemeConfig,
-    isLight: Boolean,
+    reducedMotion: Boolean,
     onOpenDetails: () -> Unit
 ) {
+    val palette = LocalEtchaPalette.current
     val isSlip = item.status == TodayHabitStatus.BAD_SLIP
     val dangerColor = themeConfig.dangerColor
-    val rowBg = if (isSlip) {
-        dangerColor.copy(alpha = 0.10f)
-    } else if (isSelected) {
-        themeConfig.primaryColor.copy(alpha = 0.08f)
-    } else if (isLight) {
-        themeConfig.borderColor.copy(alpha = 0.14f)
-    } else {
-        themeConfig.neutralWellColor
+    val rowShape = RoundedCornerShape(14.dp)
+    val rowBg = when {
+        isSlip -> dangerColor.copy(alpha = 0.11f)
+        isSelected -> themeConfig.primaryColor.copy(alpha = 0.10f)
+        else -> palette.subtleGlassSurface
     }
 
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 48.dp)
-            .surface3DCard(
-                shape = RoundedCornerShape(12.dp),
-                isLight = isLight,
-                primaryColor = themeConfig.primaryColor,
-                isGlass = ThemeStyles.isGlassTheme(themeConfig.selectedTheme),
-                elevationDp = if (isSelected) 4.dp else 2.dp
+            .clip(rowShape)
+            .liquidGlassSurface(
+                shape = rowShape,
+                palette = palette,
+                tier = LiquidGlassTier.SUBTLE,
+                overrideFill = rowBg
             )
-            .clip(RoundedCornerShape(12.dp))
-            .background(rowBg)
-            .border(
-                width = 0.5.dp,
-                color = if (isSlip) dangerColor.copy(alpha = 0.45f) else themeConfig.borderColor.copy(alpha = 0.7f),
-                shape = RoundedCornerShape(12.dp)
+            .then(
+                if (isSlip) Modifier.border(0.8.dp, dangerColor.copy(alpha = 0.45f), rowShape)
+                else Modifier
             )
+            .springPressScale(enabled = !reducedMotion, pressedScale = 0.985f)
             .clickable { onOpenDetails() }
             .padding(horizontal = 10.dp, vertical = 8.dp)
             .testTag("dashboard_habit_row_${item.tracker.id}"),
@@ -674,7 +693,9 @@ private fun TodayAvoidanceHabitRow(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Row(
-            modifier = Modifier.weight(1f).padding(end = 8.dp),
+            modifier = Modifier
+                .weight(1f)
+                .padding(end = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
@@ -727,24 +748,30 @@ private fun CollapsibleDashboardGroup(
     onToggle: () -> Unit,
     items: List<TodayHabitItem>,
     themeConfig: HomeThemeConfig,
+    reducedMotion: Boolean,
     primaryAccentTextColor: Color,
     testTagName: String,
     onItemClick: (TodayHabitItem) -> Unit
 ) {
-    val isLightTray = ThemeStyles.isLightTheme(themeConfig.selectedTheme)
+    val palette = LocalEtchaPalette.current
+    val isLightTray = !palette.isDark
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .recessedWell(RoundedCornerShape(10.dp), isLight = isLightTray)
-            .clip(RoundedCornerShape(10.dp))
-            .background(themeConfig.borderColor.copy(alpha = 0.12f))
+            .recessedWell(RoundedCornerShape(12.dp), isLight = isLightTray)
+            .clip(RoundedCornerShape(12.dp))
+            .background(palette.subtleGlassSurface)
             .padding(horizontal = 10.dp, vertical = 4.dp)
     ) {
-        val groupArrowRot by animateFloatAsState(
-            targetValue = if (expanded) 180f else 0f,
-            animationSpec = MotionSpecs.BouncyPopSpring,
-            label = "group_arrow_$testTagName"
-        )
+        val groupArrowRot = if (reducedMotion) {
+            if (expanded) 180f else 0f
+        } else {
+            animateFloatAsState(
+                targetValue = if (expanded) 180f else 0f,
+                animationSpec = MotionSpecs.BouncyPopSpring,
+                label = "group_arrow_$testTagName"
+            ).value
+        }
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -763,7 +790,9 @@ private fun CollapsibleDashboardGroup(
                 color = themeConfig.secondaryTextColor,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f).padding(end = 8.dp)
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(end = 8.dp)
             )
             Icon(
                 imageVector = Icons.Default.KeyboardArrowDown,
@@ -777,8 +806,8 @@ private fun CollapsibleDashboardGroup(
 
         AnimatedVisibility(
             visible = expanded,
-            enter = expandVertically(animationSpec = MotionSpecs.CardRevealSizeSpring) + fadeIn(tween(180)),
-            exit = shrinkVertically(animationSpec = MotionSpecs.CardRevealSizeSpring) + fadeOut(tween(140))
+            enter = if (reducedMotion) EnterTransition.None else expandVertically(animationSpec = MotionSpecs.CardRevealSizeSpring) + fadeIn(tween(180)),
+            exit = if (reducedMotion) ExitTransition.None else shrinkVertically(animationSpec = MotionSpecs.CardRevealSizeSpring) + fadeOut(tween(140))
         ) {
             Column(
                 modifier = Modifier.padding(bottom = 6.dp),
@@ -831,311 +860,6 @@ private fun CollapsibleDashboardGroup(
                                 modifier = Modifier.size(16.dp)
                             )
                         }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun TodayHabitDetailSheet(
-    item: TodayHabitItem?,
-    themeConfig: HomeThemeConfig,
-    onDismiss: () -> Unit,
-    onFocusOnCalendar: (String) -> Unit,
-    onQuickIncrement: (String) -> Unit,
-    onOpenJournal: (String) -> Unit,
-    onOpenEdit: (TodayHabitItem) -> Unit,
-    onViewHistory: (String) -> Unit,
-    onViewReports: (String) -> Unit,
-    onStartFocus: (TrackerConfig) -> Unit = {}
-) {
-    if (item == null) return
-    val tracker = item.tracker
-    val primaryAccent = themeConfig.accentTextColor
-    val onPrimary = themeConfig.onPrimaryColor
-    val dangerColor = themeConfig.dangerColor
-    val isBad = tracker.type == "bad"
-
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        containerColor = themeConfig.modalBgColor
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 10.dp)
-                .padding(bottom = 28.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(48.dp)
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(themeConfig.primaryColor.copy(alpha = 0.14f)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(text = tracker.icon, fontSize = 24.sp)
-                }
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = tracker.title,
-                        fontFamily = themeConfig.appFont,
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = themeConfig.textColor
-                    )
-                    Text(
-                        text = item.statusLabel,
-                        fontFamily = themeConfig.appFont,
-                        fontSize = 12.sp,
-                        color = if (item.status == TodayHabitStatus.BAD_SLIP) dangerColor else themeConfig.secondaryTextColor
-                    )
-                }
-            }
-
-            if (item.targetCount > 1) {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(
-                        text = "Today's Progress: ${item.todayCount} / ${item.targetCount}",
-                        fontFamily = themeConfig.appFont,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = themeConfig.textColor
-                    )
-                    LinearProgressIndicator(
-                        progress = { item.progressFraction },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(6.dp)
-                            .clip(RoundedCornerShape(3.dp)),
-                        color = themeConfig.primaryColor,
-                        trackColor = themeConfig.borderColor.copy(alpha = 0.28f)
-                    )
-                }
-            }
-
-            if (item.isWeeklyQuota) {
-                val quotaFraction = (item.weeklyCompletedDays.toFloat() / item.weeklyTarget.coerceAtLeast(1).toFloat()).coerceIn(0f, 1f)
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(
-                        text = "This Week: ${item.weeklyCompletedDays} / ${item.weeklyTarget} days",
-                        fontFamily = themeConfig.appFont,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = themeConfig.textColor
-                    )
-                    LinearProgressIndicator(
-                        progress = { quotaFraction },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(6.dp)
-                            .clip(RoundedCornerShape(3.dp)),
-                        color = themeConfig.primaryColor,
-                        trackColor = themeConfig.borderColor.copy(alpha = 0.28f)
-                    )
-                }
-            }
-
-            // Schedule & Reminder Info Box
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(themeConfig.borderColor.copy(alpha = 0.14f))
-                    .padding(12.dp)
-            ) {
-                val freqDesc = when (tracker.frequencyType) {
-                    "weekdays" -> "Weekdays (Mon–Fri)"
-                    "custom_days", "weekly" -> "Custom Days (${tracker.targetDays})"
-                    "weekly_quota", "3x_week" -> "Weekly Quota (${item.weeklyTarget} days/wk)"
-                    else -> "Daily"
-                }
-                val remDesc = if (tracker.reminderEnabled) {
-                    "Reminder On · ${tracker.reminderTime}"
-                } else {
-                    "Individual reminder Off"
-                }
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(
-                        text = "Schedule: $freqDesc",
-                        fontFamily = themeConfig.appFont,
-                        fontSize = 12.sp,
-                        color = themeConfig.textColor
-                    )
-                    Text(
-                        text = remDesc,
-                        fontFamily = themeConfig.appFont,
-                        fontSize = 11.5.sp,
-                        color = themeConfig.secondaryTextColor
-                    )
-                }
-            }
-
-            // Primary Action Row
-            Row(
-                modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Max),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Button(
-                    onClick = {
-                        onQuickIncrement(tracker.id)
-                        onDismiss()
-                    },
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = if (isBad) dangerColor.copy(alpha = 0.14f) else themeConfig.primaryColor,
-                        contentColor = if (isBad) dangerColor else onPrimary
-                    ),
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight()
-                        .heightIn(min = 48.dp)
-                        .testTag("detail_quick_action_button")
-                ) {
-                    Text(
-                        text = when {
-                            isBad -> "Log Slip"
-                            item.targetCount > 1 || tracker.type == "misc" || item.status == TodayHabitStatus.COMPLETED -> "+1 Log"
-                            else -> "Check In"
-                        },
-                        fontFamily = themeConfig.appFont,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-
-                OutlinedButton(
-                    onClick = {
-                        onOpenJournal(tracker.id)
-                        onDismiss()
-                    },
-                    border = BorderStroke(1.dp, themeConfig.borderColor),
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight()
-                        .heightIn(min = 48.dp)
-                ) {
-                    Text(
-                        text = "✍️ Journal",
-                        fontFamily = themeConfig.appFont,
-                        color = themeConfig.textColor,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-            }
-
-            if (!isBad) {
-                OutlinedButton(
-                    onClick = {
-                        onStartFocus(tracker)
-                        onDismiss()
-                    },
-                    border = BorderStroke(1.dp, themeConfig.primaryColor.copy(alpha = 0.5f)),
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 48.dp)
-                        .testTag("detail_focus_button")
-                ) {
-                    Text(
-                        text = "⏱️ Start Focus Session (${tracker.defaultFocusMinutes}m)",
-                        fontFamily = themeConfig.appFont,
-                        color = primaryAccent,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-            }
-
-            // Cross-Tab Navigation: History & Reports
-            Row(
-                modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Max),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                OutlinedButton(
-                    onClick = {
-                        onViewHistory(tracker.id)
-                        onDismiss()
-                    },
-                    border = BorderStroke(1.dp, themeConfig.borderColor),
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight()
-                        .heightIn(min = 48.dp)
-                        .testTag("detail_view_history_button")
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Icon(Icons.AutoMirrored.Filled.List, contentDescription = null, tint = primaryAccent, modifier = Modifier.size(16.dp))
-                        Text("History", fontFamily = themeConfig.appFont, color = themeConfig.textColor, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-                }
-
-                OutlinedButton(
-                    onClick = {
-                        onViewReports(tracker.id)
-                        onDismiss()
-                    },
-                    border = BorderStroke(1.dp, themeConfig.borderColor),
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight()
-                        .heightIn(min = 48.dp)
-                        .testTag("detail_view_reports_button")
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Icon(Icons.Default.DateRange, contentDescription = null, tint = primaryAccent, modifier = Modifier.size(16.dp))
-                        Text("Reports", fontFamily = themeConfig.appFont, color = themeConfig.textColor, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-                }
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                TextButton(
-                    onClick = {
-                        onFocusOnCalendar(tracker.id)
-                        onDismiss()
-                    },
-                    modifier = Modifier
-                        .weight(1f)
-                        .heightIn(min = 48.dp)
-                ) {
-                    Text(
-                        text = "Show on Calendar",
-                        fontFamily = themeConfig.appFont,
-                        color = primaryAccent,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                }
-
-                TextButton(
-                    onClick = {
-                        onDismiss()
-                        onOpenEdit(item)
-                    },
-                    modifier = Modifier
-                        .weight(1f)
-                        .heightIn(min = 48.dp)
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Icon(Icons.Default.Edit, contentDescription = null, tint = themeConfig.secondaryTextColor, modifier = Modifier.size(15.dp))
-                        Text("Edit Habit", fontFamily = themeConfig.appFont, color = themeConfig.secondaryTextColor)
                     }
                 }
             }

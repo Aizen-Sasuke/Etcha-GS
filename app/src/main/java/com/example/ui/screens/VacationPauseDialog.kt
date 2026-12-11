@@ -1,13 +1,18 @@
 package com.example.ui.screens
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.*
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -22,6 +27,10 @@ import com.example.ui.ThemeStyles
 import com.example.ui.TrackerConfig
 import com.example.ui.VacationPauseHelper
 import com.example.ui.VacationPauseState
+import com.example.ui.components.LiquidGlassCard
+import com.example.ui.components.LiquidGlassTier
+import com.example.ui.components.LocalEtchaPalette
+import com.example.ui.components.liquidGlassSurface
 import java.time.LocalDate
 
 @Composable
@@ -40,22 +49,31 @@ fun GlobalVacationDialog(
 ) {
     if (!visible) return
 
+    val palette = LocalEtchaPalette.current
     val primaryAccent = ThemeStyles.accentOnSurface(primaryColor, cardBgColor.copy(alpha = 1f), fallbackInk = textColor)
+    val presets = remember(today) {
+        listOf(
+            Triple("Turn Off Vacation", false, null as LocalDate?),
+            Triple("Rest Weekend (3 days)", true, today.plusDays(2)),
+            Triple("Short Trip (7 days)", true, today.plusDays(6)),
+            Triple("Extended Break (14 days)", true, today.plusDays(13)),
+            Triple("Pause Indefinitely", true, null as LocalDate?)
+        )
+    }
 
     Dialog(onDismissRequest = onDismiss) {
-        Card(
-            colors = CardDefaults.cardColors(containerColor = cardBgColor),
-            border = BorderStroke(1.dp, borderColor),
-            shape = RoundedCornerShape(18.dp),
+        LiquidGlassCard(
+            palette = palette,
+            tier = LiquidGlassTier.MODAL,
+            overrideFill = cardBgColor,
+            shape = RoundedCornerShape(22.dp),
+            contentPadding = PaddingValues(20.dp),
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(12.dp)
                 .testTag("global_vacation_dialog")
         ) {
-            Column(
-                modifier = Modifier.padding(20.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
                     text = "🌴 Vacation & Rest Mode",
                     fontFamily = appFont,
@@ -70,14 +88,6 @@ fun GlobalVacationDialog(
                     color = secondaryTextColor
                 )
 
-                val presets = listOf(
-                    Triple("Turn Off Vacation", false, null as LocalDate?),
-                    Triple("Rest Weekend (3 days)", true, today.plusDays(2)),
-                    Triple("Short Trip (7 days)", true, today.plusDays(6)),
-                    Triple("Extended Break (14 days)", true, today.plusDays(13)),
-                    Triple("Pause Indefinitely", true, null as LocalDate?)
-                )
-
                 presets.forEachIndexed { idx, (label, enabled, endLocal) ->
                     val isCurrent = if (!enabled) {
                         !currentVacation.globalEnabled
@@ -89,11 +99,12 @@ fun GlobalVacationDialog(
                             .fillMaxWidth()
                             .heightIn(min = 48.dp)
                             .clip(RoundedCornerShape(12.dp))
-                            .background(if (isCurrent) primaryColor.copy(alpha = 0.16f) else borderColor.copy(alpha = 0.14f))
-                            .border(
-                                width = if (isCurrent) 1.dp else 0.5.dp,
-                                color = if (isCurrent) primaryColor else borderColor,
-                                shape = RoundedCornerShape(12.dp)
+                            .liquidGlassSurface(
+                                shape = RoundedCornerShape(12.dp),
+                                palette = palette,
+                                tier = LiquidGlassTier.SUBTLE,
+                                accentGlow = isCurrent,
+                                overrideFill = if (isCurrent) primaryColor.copy(alpha = 0.16f) else null
                             )
                             .clickable {
                                 if (!enabled) {
@@ -158,23 +169,33 @@ fun TrackerPauseDialog(
 ) {
     if (tracker == null) return
 
-    val currentBadge = VacationPauseHelper.formatTrackerPauseBadge(tracker.pausedUntilDate, vacationState, today)
+    val palette = LocalEtchaPalette.current
+    val currentBadge = remember(tracker.pausedUntilDate, vacationState, today) {
+        VacationPauseHelper.formatTrackerPauseBadge(tracker.pausedUntilDate, vacationState, today)
+    }
     val primaryAccent = ThemeStyles.accentOnSurface(primaryColor, cardBgColor.copy(alpha = 1f), fallbackInk = textColor)
+    val options = remember(today) {
+        listOf(
+            "Resume Active Schedule" to null,
+            "Pause Today Only" to today.toString(),
+            "Pause for 3 Days" to today.plusDays(2).toString(),
+            "Pause for 7 Days" to today.plusDays(6).toString()
+        )
+    }
 
     Dialog(onDismissRequest = onDismiss) {
-        Card(
-            colors = CardDefaults.cardColors(containerColor = cardBgColor),
-            border = BorderStroke(1.dp, borderColor),
-            shape = RoundedCornerShape(18.dp),
+        LiquidGlassCard(
+            palette = palette,
+            tier = LiquidGlassTier.MODAL,
+            overrideFill = cardBgColor,
+            shape = RoundedCornerShape(22.dp),
+            contentPadding = PaddingValues(20.dp),
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(12.dp)
                 .testTag("tracker_pause_dialog")
         ) {
-            Column(
-                modifier = Modifier.padding(20.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
                     text = "🌴 Pause ${tracker.icon} ${tracker.title}",
                     fontFamily = appFont,
@@ -189,13 +210,6 @@ fun TrackerPauseDialog(
                     color = if (currentBadge != null) primaryAccent else secondaryTextColor
                 )
 
-                val options = listOf(
-                    "Resume Active Schedule" to null,
-                    "Pause Today Only" to today.toString(),
-                    "Pause for 3 Days" to today.plusDays(2).toString(),
-                    "Pause for 7 Days" to today.plusDays(6).toString()
-                )
-
                 options.forEachIndexed { idx, (label, untilDate) ->
                     val isSelected = tracker.pausedUntilDate == untilDate
                     Row(
@@ -203,11 +217,12 @@ fun TrackerPauseDialog(
                             .fillMaxWidth()
                             .heightIn(min = 48.dp)
                             .clip(RoundedCornerShape(12.dp))
-                            .background(if (isSelected) primaryColor.copy(alpha = 0.16f) else borderColor.copy(alpha = 0.14f))
-                            .border(
-                                width = if (isSelected) 1.dp else 0.5.dp,
-                                color = if (isSelected) primaryColor else borderColor,
-                                shape = RoundedCornerShape(12.dp)
+                            .liquidGlassSurface(
+                                shape = RoundedCornerShape(12.dp),
+                                palette = palette,
+                                tier = LiquidGlassTier.SUBTLE,
+                                accentGlow = isSelected,
+                                overrideFill = if (isSelected) primaryColor.copy(alpha = 0.16f) else null
                             )
                             .clickable {
                                 onSetPausedUntil(tracker.id, untilDate)

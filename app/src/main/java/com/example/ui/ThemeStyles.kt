@@ -17,6 +17,7 @@ import androidx.core.content.res.ResourcesCompat
 import androidx.core.graphics.toColorInt
 import androidx.compose.ui.graphics.lerp
 import com.example.R
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.pow
@@ -50,7 +51,23 @@ data class ResolvedThemePalette(
     val textSecondary: Color,
     val danger: Color,
     val onDanger: Color,
-    val positive: Color
+    val positive: Color,
+    val themeId: String = ThemeStyles.DEFAULT_THEME_ID,
+    val category: String = "light",
+    val effectStyle: String = "solid",
+    val glassSurface: Color = cardSurface,
+    val elevatedGlassSurface: Color = modalSurface,
+    val subtleGlassSurface: Color = neutralWell,
+    val dockSurface: Color = modalSurface,
+    val dockSelectedFill: Color = primary.copy(alpha = 0.18f),
+    val dockAccent: Color = accentOnSurface,
+    val specularTopEdge: Color = Color.White.copy(alpha = 0.6f),
+    val specularBottomEdge: Color = border.copy(alpha = 0.35f),
+    val ambientStart: Color = background,
+    val ambientEnd: Color = background,
+    val ambientHighlight: Color = primary,
+    val ambientTertiary: Color = primary,
+    val ambientShadow: Color = Color.Black.copy(alpha = 0.14f)
 )
 
 object ThemeStyles {
@@ -99,7 +116,9 @@ object ThemeStyles {
 
     private fun find(id: String): AppTheme = getAppTheme(id)
 
-    private val fontCache = mutableMapOf<String, FontFamily>()
+    private val fontCache = ConcurrentHashMap<String, FontFamily>()
+    private val builtinPaletteCache = ConcurrentHashMap<String, ResolvedThemePalette>(48)
+    private val customPaletteCache = ConcurrentHashMap<String, ResolvedThemePalette>(16)
 
     private fun resolveCustomBg(customBgHex: String?): Color? {
         val hex = (customBgHex ?: cachedCustomBgHex)?.takeIf { it.isNotBlank() } ?: return null
@@ -312,6 +331,39 @@ object ThemeStyles {
         customPrimaryHex: String = "#C32021",
         customBackgroundHex: String = "#EBE4D3"
     ): ResolvedThemePalette {
+        if (theme != "custom") {
+            val appTheme = find(theme)
+            builtinPaletteCache[appTheme.id]?.let { return it }
+            val computed = computePalette(
+                theme = appTheme.id,
+                appTheme = appTheme,
+                customPrimaryHex = customPrimaryHex,
+                customBackgroundHex = customBackgroundHex
+            )
+            builtinPaletteCache.putIfAbsent(appTheme.id, computed)
+            return computed
+        }
+        val customKey = "$customPrimaryHex|$customBackgroundHex"
+        customPaletteCache[customKey]?.let { return it }
+        val computed = computePalette(
+            theme = "custom",
+            appTheme = null,
+            customPrimaryHex = customPrimaryHex,
+            customBackgroundHex = customBackgroundHex
+        )
+        if (customPaletteCache.size > 32) {
+            customPaletteCache.clear()
+        }
+        customPaletteCache.putIfAbsent(customKey, computed)
+        return computed
+    }
+
+    private fun computePalette(
+        theme: String,
+        appTheme: AppTheme?,
+        customPrimaryHex: String,
+        customBackgroundHex: String
+    ): ResolvedThemePalette {
         val isDark = isThemeDark(theme, customBackgroundHex)
         val isGlass = isGlassTheme(theme)
         val bg = getBackgroundColor(theme, customBackgroundHex)
@@ -326,7 +378,9 @@ object ThemeStyles {
         val accentOnSurface = accentOnSurface(primary, modalSurface, fallbackInk = textPrimary)
         val danger = semanticDangerColor(!isDark)
         val positive = semanticPositiveColor(!isDark)
-        return ResolvedThemePalette(
+        return LiquidThemeResolver.buildPalette(
+            themeId = theme,
+            appTheme = appTheme,
             isDark = isDark,
             isGlass = isGlass,
             background = bg,

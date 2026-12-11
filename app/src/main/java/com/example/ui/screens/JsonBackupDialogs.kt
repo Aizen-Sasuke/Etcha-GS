@@ -9,13 +9,13 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -26,12 +26,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.Stable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -48,77 +43,13 @@ import androidx.compose.ui.unit.sp
 import androidx.core.app.ShareCompat
 import androidx.core.content.FileProvider
 import com.example.ui.BackupImportMode
-import com.example.ui.BackupParseResult
-import com.example.ui.BackupPreview
-import com.example.ui.HabitViewModel
 import com.example.ui.ThemeStyles
+import com.example.ui.components.LiquidGlassPill
+import com.example.ui.components.LiquidGlassTier
+import com.example.ui.components.LocalEtchaPalette
+import com.example.ui.components.liquidGlassSurface
 import java.io.File
 import java.time.LocalDate
-
-@Stable
-class JsonBackupFlowController(
-    private val viewModel: HabitViewModel,
-    private val onStatus: (String) -> Unit
-) {
-    var showExportDialog by mutableStateOf(false)
-    var exportJsonText by mutableStateOf("")
-    var exportHabitCount by mutableIntStateOf(0)
-    var exportEntryCount by mutableIntStateOf(0)
-
-    var showImportDialog by mutableStateOf(false)
-    var importJsonInput by mutableStateOf("")
-    var importError by mutableStateOf<String?>(null)
-    var pendingPreview by mutableStateOf<BackupPreview?>(null)
-    var isApplyingImport by mutableStateOf(false)
-
-    fun openExport() {
-        viewModel.prepareFullExportJson { json, habits, entries ->
-            exportJsonText = json
-            exportHabitCount = habits
-            exportEntryCount = entries
-            showExportDialog = true
-        }
-    }
-
-    fun openImportPaste() {
-        importJsonInput = ""
-        importError = null
-        pendingPreview = null
-        showImportDialog = true
-    }
-
-    fun validateAndPreview(rawJson: String) {
-        when (val result = viewModel.previewBackupImport(rawJson)) {
-            is BackupParseResult.Valid -> {
-                importError = null
-                showImportDialog = false
-                pendingPreview = result.preview
-            }
-            is BackupParseResult.Error -> {
-                importError = result.message
-                showImportDialog = true
-            }
-        }
-    }
-
-    fun applyImport(mode: BackupImportMode) {
-        val preview = pendingPreview ?: return
-        isApplyingImport = true
-        viewModel.applyBackupImport(preview, mode) { _, message ->
-            isApplyingImport = false
-            pendingPreview = null
-            onStatus(message)
-        }
-    }
-}
-
-@Composable
-fun rememberJsonBackupController(
-    viewModel: HabitViewModel,
-    onStatus: (String) -> Unit
-): JsonBackupFlowController {
-    return remember(viewModel) { JsonBackupFlowController(viewModel, onStatus) }
-}
 
 @Composable
 fun JsonBackupDialogsHost(
@@ -134,6 +65,7 @@ fun JsonBackupDialogsHost(
 ) {
     val context = LocalContext.current
     val clipboardManager = LocalClipboardManager.current
+    val palette = LocalEtchaPalette.current
     val isLightCard = ThemeStyles.isLightColor(cardBgColor.copy(alpha = 1f))
     val onPrimaryColor = ThemeStyles.contrastOn(primaryColor)
     val accentTextColor = ThemeStyles.accentOnSurface(primaryColor, cardBgColor, fallbackInk = textColor)
@@ -192,11 +124,11 @@ fun JsonBackupDialogsHost(
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Box(
-                            modifier = Modifier
-                                .clip(DesignTokens.SmallBadgeRadius.let(::RoundedCornerShape))
-                                .background(primaryColor.copy(alpha = 0.14f))
-                                .padding(horizontal = 8.dp, vertical = 4.dp)
+                        LiquidGlassPill(
+                            selected = false,
+                            palette = palette,
+                            shape = RoundedCornerShape(DesignTokens.SmallBadgeRadius),
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
                         ) {
                             Text(
                                 text = "${controller.exportHabitCount} Habits",
@@ -206,11 +138,11 @@ fun JsonBackupDialogsHost(
                                 color = accentTextColor
                             )
                         }
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(DesignTokens.SmallBadgeRadius))
-                                .background(borderColor.copy(alpha = 0.25f))
-                                .padding(horizontal = 8.dp, vertical = 4.dp)
+                        LiquidGlassPill(
+                            selected = false,
+                            palette = palette,
+                            shape = RoundedCornerShape(DesignTokens.SmallBadgeRadius),
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
                         ) {
                             Text(
                                 text = "${controller.exportEntryCount} Logs & Settings",
@@ -443,9 +375,9 @@ fun JsonBackupDialogsHost(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        PreviewStatPill("${preview.habitCount} Habits", primaryColor, textColor, borderColor, appFont, Modifier.weight(1f))
-                        PreviewStatPill("${preview.entryCount} Logs", primaryColor, textColor, borderColor, appFont, Modifier.weight(1f))
-                        PreviewStatPill("${preview.preferenceCount} Settings", primaryColor, textColor, borderColor, appFont, Modifier.weight(1f))
+                        PreviewStatPill("${preview.habitCount} Habits", textColor, appFont, Modifier.weight(1f))
+                        PreviewStatPill("${preview.entryCount} Logs", textColor, appFont, Modifier.weight(1f))
+                        PreviewStatPill("${preview.preferenceCount} Settings", textColor, appFont, Modifier.weight(1f))
                     }
 
                     if (preview.isLegacySingleTrackerOnly) {
@@ -525,17 +457,16 @@ fun JsonBackupDialogsHost(
 @Composable
 private fun PreviewStatPill(
     label: String,
-    primaryColor: Color,
     textColor: Color,
-    borderColor: Color,
     appFont: FontFamily,
     modifier: Modifier = Modifier
 ) {
+    val palette = LocalEtchaPalette.current
+    val shape = RoundedCornerShape(DesignTokens.ChipRadius)
     Box(
         modifier = modifier
-            .clip(RoundedCornerShape(DesignTokens.ChipRadius))
-            .background(primaryColor.copy(alpha = 0.10f))
-            .border(0.5.dp, borderColor, RoundedCornerShape(DesignTokens.ChipRadius))
+            .clip(shape)
+            .liquidGlassSurface(shape = shape, palette = palette, tier = LiquidGlassTier.SUBTLE)
             .padding(vertical = 6.dp, horizontal = 6.dp),
         contentAlignment = Alignment.Center
     ) {

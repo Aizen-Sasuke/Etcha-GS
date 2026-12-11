@@ -60,33 +60,10 @@ data class TodayDashboardState(
 
 object TodayDashboardCalculator {
 
+    private val SHORT_DOW_NAMES = arrayOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
+
     fun getScheduledDaysOfWeek(tracker: TrackerConfig): Set<DayOfWeek> {
-        return when (tracker.frequencyType) {
-            "weekdays" -> setOf(
-                DayOfWeek.MONDAY,
-                DayOfWeek.TUESDAY,
-                DayOfWeek.WEDNESDAY,
-                DayOfWeek.THURSDAY,
-                DayOfWeek.FRIDAY
-            )
-            "custom_days", "weekly" -> {
-                val parts = tracker.targetDays.split(",").map { it.trim().uppercase() }
-                val set = mutableSetOf<DayOfWeek>()
-                for (p in parts) {
-                    when (p) {
-                        "MON" -> set.add(DayOfWeek.MONDAY)
-                        "TUE" -> set.add(DayOfWeek.TUESDAY)
-                        "WED" -> set.add(DayOfWeek.WEDNESDAY)
-                        "THU" -> set.add(DayOfWeek.THURSDAY)
-                        "FRI" -> set.add(DayOfWeek.FRIDAY)
-                        "SAT" -> set.add(DayOfWeek.SATURDAY)
-                        "SUN" -> set.add(DayOfWeek.SUNDAY)
-                    }
-                }
-                if (set.isEmpty()) DayOfWeek.values().toSet() else set
-            }
-            else -> DayOfWeek.values().toSet()
-        }
+        return HabitStatsCalculator.getScheduledDaysOfWeek(tracker)
     }
 
     fun build(
@@ -101,8 +78,20 @@ object TodayDashboardCalculator {
 
         val freezeActive = preferences["streak_freeze_date"]?.takeIf { it.isNotBlank() }
         val freezeHist = preferences["streak_freeze_history"] ?: ""
-        val frozenDates = freezeHist.split(",").filter { it.isNotBlank() }.toSet()
-        val isTodayFrozen = (freezeActive == todayStr) || (todayStr in frozenDates)
+        var isTodayFrozen = freezeActive == todayStr
+        if (!isTodayFrozen && freezeHist.isNotBlank()) {
+            var start = 0
+            while (start <= freezeHist.length) {
+                val comma = freezeHist.indexOf(',', start)
+                val end = if (comma < 0) freezeHist.length else comma
+                if (end > start && freezeHist.substring(start, end).trim() == todayStr) {
+                    isTodayFrozen = true
+                    break
+                }
+                if (comma < 0) break
+                start = comma + 1
+            }
+        }
 
         val vacation = VacationPauseHelper.fromPreferences(preferences)
         val isVacationActive = VacationPauseHelper.isDateInGlobalVacation(effectiveToday, vacation)
@@ -120,21 +109,20 @@ object TodayDashboardCalculator {
         val globalRemindersEnabled = preferences["reminders_enabled"] == "true"
         val globalReminderTime = preferences["reminder_time"] ?: "21:00"
 
-        // Pre-index recent entries once per recomputation: trackerId -> (dateString -> sum(count))
-        val countsByTrackerAndDate: Map<String, Map<String, Int>> = recentEntries
-            .groupBy { it.trackerId }
-            .mapValues { (_, list) ->
-                list.groupBy { it.dateString }.mapValues { (_, dayList) -> dayList.sumOf { it.count } }
-            }
+        // Single-pass index: trackerId -> (dateString -> sum(count))
+        val countsByTrackerAndDate = HashMap<String, HashMap<String, Int>>(activeTrackers.size * 2)
+        for (entry in recentEntries) {
+            val dayMap = countsByTrackerAndDate.getOrPut(entry.trackerId) { HashMap() }
+            dayMap[entry.dateString] = (dayMap[entry.dateString] ?: 0) + entry.count
+        }
 
-        val monday = effectiveToday.with(DayOfWeek.MONDAY)
-        val currentWeekDates = (0..6).map { monday.plusDays(it.toLong()).toString() }
+        var currentWeekDates: Array<String>? = null
 
         val attentionItems = mutableListOf<TodayHabitItem>()
         val avoidanceItems = mutableListOf<TodayHabitItem>()
         val completedItems = mutableListOf<TodayHabitItem>()
         val restAndProtectedItems = mutableListOf<TodayHabitItem>()
-        val allItems = mutableListOf<TodayHabitItem>()
+        val allItems = ArrayList<TodayHabitItem>(activeTrackers.size)
 
         var dueTotalCount = 0
         var dueCompletedCount = 0
@@ -144,25 +132,30 @@ object TodayDashboardCalculator {
         var hasActionableHabitUsingGlobal = false
 
         for (tracker in activeTrackers) {
-            val trackerDayCounts = countsByTrackerAndDate[tracker.id].orEmpty()
-            val todayCount = trackerDayCounts[todayStr] ?: 0
+            val trackerDayCounts = countsByTrackerAndDate[tracker.id]
+            val todayCount = trackerDayCounts?.get(todayStr) ?: 0
             val targetCount = tracker.targetCount.coerceAtLeast(1)
             val progressFraction = (todayCount.toFloat() / targetCount.toFloat()).coerceIn(0f, 1f)
             val isWeeklyQuota = tracker.frequencyType == "weekly_quota" || tracker.frequencyType == "3x_week"
             val weeklyTarget = if (isWeeklyQuota) tracker.weeklyTarget.coerceIn(1, 7) else 0
-            val weeklyCompletedDays = if (isWeeklyQuota) {
-                currentWeekDates.count { dateKey -> (trackerDayCounts[dateKey] ?: 0) >= targetCount }
+            val weeklyCompletedDays = if (isWeeklyQuota && trackerDayCounts != null) {
+                val weekDates = currentWeekDates ?: run {
+                    val monday = effectiveToday.with(DayOfWeek.MONDAY)
+                    Array(7) { monday.plusDays(it.toLong()).toString() }.also { currentWeekDates = it }
+                }
+                var cnt = 0
+                for (dateKey in weekDates) {
+                    if ((trackerDayCounts[dateKey] ?: 0) >= targetCount) cnt++
+                }
+                cnt
             } else {
                 0
             }
 
             val scheduledDays = getScheduledDaysOfWeek(tracker)
             val isRestDay = !isWeeklyQuota && tracker.type != "bad" && (effectiveToday.dayOfWeek !in scheduledDays)
-            val isPausedToday = VacationPauseHelper.isPausedOnEffectiveDate(
-                date = effectiveToday,
-                pausedUntilDate = tracker.pausedUntilDate,
-                vacation = vacation
-            )
+            val bounds = VacationPauseHelper.parseBounds(vacation, tracker.pausedUntilDate)
+            val isPausedToday = bounds.isPausedOn(effectiveToday)
             val pauseSummary = if (isPausedToday) {
                 VacationPauseHelper.formatTrackerPauseBadge(tracker.pausedUntilDate, vacation, effectiveToday)
             } else {
@@ -198,9 +191,6 @@ object TodayDashboardCalculator {
                 else -> TodayHabitStatus.NEEDS_ATTENTION
             }
 
-            // Overall due-habit progress:
-            // Only actionable due good/misc habits contribute to the daily due denominator.
-            // Rest days, paused/vacation habits, already-met weekly quotas, frozen days, and avoidance habits are tracked outside due failures.
             val countsAsDueToday = when {
                 tracker.type == "bad" -> false
                 isRestDay -> false
@@ -219,7 +209,6 @@ object TodayDashboardCalculator {
                 }
             }
 
-            // Reminder calculation reusing ReminderManager
             var reminderSummary: String? = null
             var isReminderUpcomingToday = false
             val needsReminderAction = status == TodayHabitStatus.NEEDS_ATTENTION ||
@@ -243,7 +232,7 @@ object TodayDashboardCalculator {
                             earliestUpcomingTrigger = nextTrigger to tracker
                         }
                     } else {
-                        val dayShort = nextTrigger.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.US)
+                        val dayShort = SHORT_DOW_NAMES[nextTrigger.dayOfWeek.value - 1]
                         reminderSummary = "🔔 $dayShort ${tracker.reminderTime}"
                     }
                 }
@@ -314,11 +303,14 @@ object TodayDashboardCalculator {
             }
         }
 
-        // Order attention items: partial in-progress habits first (closest to target), then remaining due items
-        val sortedAttention = attentionItems.sortedWith(
-            compareByDescending<TodayHabitItem> { it.status == TodayHabitStatus.IN_PROGRESS }
-                .thenByDescending { it.progressFraction }
-        )
+        val sortedAttention = if (attentionItems.size > 1) {
+            attentionItems.sortedWith(
+                compareByDescending<TodayHabitItem> { it.status == TodayHabitStatus.IN_PROGRESS }
+                    .thenByDescending { it.progressFraction }
+            )
+        } else {
+            attentionItems
+        }
 
         val overallProgress = when {
             dueTotalCount > 0 -> (fractionalSum / dueTotalCount.toFloat()).coerceIn(0f, 1f)

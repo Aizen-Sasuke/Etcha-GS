@@ -4,32 +4,43 @@ import com.example.data.HabitEntry
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
-import java.time.format.TextStyle
 import java.time.temporal.ChronoUnit
+import java.util.EnumSet
 import java.util.Locale
 import kotlin.math.abs
 
 /**
- * Pure Kotlin calculator for habit streaks, strength score, and monthly summary stats.
- * Extracted from HabitViewModel for modularity and direct unit testing.
+ * High-performance Kotlin calculator for habit streaks, strength score, and monthly summary stats.
+ * Parses entry dates and vacation bounds once per invocation and shares intermediate maps across strength & streak passes.
  */
 object HabitStatsCalculator {
     private val DATE_FORMATTER: DateTimeFormatter = DateTimeFormatter.ISO_LOCAL_DATE
 
+    private val ALL_DAYS_SET: Set<DayOfWeek> = EnumSet.allOf(DayOfWeek::class.java)
+    private val WEEKDAYS_SET: Set<DayOfWeek> = EnumSet.of(
+        DayOfWeek.MONDAY,
+        DayOfWeek.TUESDAY,
+        DayOfWeek.WEDNESDAY,
+        DayOfWeek.THURSDAY,
+        DayOfWeek.FRIDAY
+    )
+    private val SHORT_MONTHS_LOWER = arrayOf(
+        "jan", "feb", "mar", "apr", "may", "jun",
+        "jul", "aug", "sep", "oct", "nov", "dec"
+    )
+
     fun getScheduledDaysOfWeek(tracker: TrackerConfig): Set<DayOfWeek> {
         return when (tracker.frequencyType) {
-            "weekdays" -> setOf(
-                DayOfWeek.MONDAY,
-                DayOfWeek.TUESDAY,
-                DayOfWeek.WEDNESDAY,
-                DayOfWeek.THURSDAY,
-                DayOfWeek.FRIDAY
-            )
+            "weekdays" -> WEEKDAYS_SET
             "custom_days", "weekly" -> {
-                val parts = tracker.targetDays.split(",").map { it.trim().uppercase() }
-                val set = mutableSetOf<DayOfWeek>()
-                for (p in parts) {
-                    when (p) {
+                val set = EnumSet.noneOf(DayOfWeek::class.java)
+                val raw = tracker.targetDays
+                var start = 0
+                while (start <= raw.length) {
+                    val comma = raw.indexOf(',', start)
+                    val end = if (comma < 0) raw.length else comma
+                    val token = raw.substring(start, end).trim().uppercase(Locale.US)
+                    when (token) {
                         "MON" -> set.add(DayOfWeek.MONDAY)
                         "TUE" -> set.add(DayOfWeek.TUESDAY)
                         "WED" -> set.add(DayOfWeek.WEDNESDAY)
@@ -38,11 +49,70 @@ object HabitStatsCalculator {
                         "SAT" -> set.add(DayOfWeek.SATURDAY)
                         "SUN" -> set.add(DayOfWeek.SUNDAY)
                     }
+                    if (comma < 0) break
+                    start = comma + 1
                 }
-                if (set.isEmpty()) DayOfWeek.values().toSet() else set
+                if (set.isEmpty()) ALL_DAYS_SET else set
             }
-            else -> DayOfWeek.values().toSet()
+            else -> ALL_DAYS_SET
         }
+    }
+
+    private class ParsedEntryAggregate(
+        val totalSum: Int,
+        val thisYearSum: Int,
+        val thisMonthSum: Int,
+        val lastMonthSum: Int,
+        val minEntryDate: LocalDate?,
+        val maxEntryDate: LocalDate?,
+        val countsByDate: HashMap<LocalDate, Int>
+    )
+
+    private fun aggregateEntriesSinglePass(
+        list: List<HabitEntry>,
+        today: LocalDate
+    ): ParsedEntryAggregate {
+        val currentYear = today.year
+        val currentMonth = today.monthValue
+        val lastMonthDate = today.minusMonths(1)
+        val lastYear = lastMonthDate.year
+        val lastMonth = lastMonthDate.monthValue
+
+        var totalSum = 0
+        var thisYearSum = 0
+        var thisMonthSum = 0
+        var lastMonthSum = 0
+        var minDate: LocalDate? = null
+        var maxDate: LocalDate? = null
+        val countsByDate = HashMap<LocalDate, Int>((list.size * 4) / 3 + 1)
+
+        for (entry in list) {
+            val c = entry.count
+            totalSum += c
+            val date = parseLocalDateOrNull(entry.dateString) ?: continue
+            if (date.year == currentYear) {
+                thisYearSum += c
+                if (date.monthValue == currentMonth) {
+                    thisMonthSum += c
+                }
+            }
+            if (date.year == lastYear && date.monthValue == lastMonth) {
+                lastMonthSum += c
+            }
+            if (minDate == null || date.isBefore(minDate)) minDate = date
+            if (maxDate == null || date.isAfter(maxDate)) maxDate = date
+            countsByDate[date] = (countsByDate[date] ?: 0) + c
+        }
+
+        return ParsedEntryAggregate(
+            totalSum = totalSum,
+            thisYearSum = thisYearSum,
+            thisMonthSum = thisMonthSum,
+            lastMonthSum = lastMonthSum,
+            minEntryDate = minDate,
+            maxEntryDate = maxDate,
+            countsByDate = countsByDate
+        )
     }
 
     fun calculateStats(
@@ -55,41 +125,42 @@ object HabitStatsCalculator {
     ): HabitStats {
         if (list.isEmpty()) return HabitStats()
 
-        val currentYear = today.year
-        val currentMonth = today.monthValue
-        val lastMonthDate = today.minusMonths(1)
+        val agg = aggregateEntriesSinglePass(list, today)
+        val bounds = VacationPauseHelper.parseBounds(vacation, tracker.pausedUntilDate)
+        val targetCount = tracker.targetCount.coerceAtLeast(1)
+        val scheduledDays = getScheduledDaysOfWeek(tracker)
 
-        val totalSum = list.sumOf { it.count }
-        val (strengthScore, strengthStatus) = calculateHabitStrength(list, today, tracker, vacation)
-
-        var thisYearSum = 0
-        var thisMonthSum = 0
-        var lastMonthSum = 0
-
-        for (entry in list) {
-            val date = parseLocalDateOrNull(entry.dateString) ?: continue
-            if (date.year == currentYear) {
-                thisYearSum += entry.count
-            }
-            if (date.year == currentYear && date.monthValue == currentMonth) {
-                thisMonthSum += entry.count
-            }
-            if (date.year == lastMonthDate.year && date.monthValue == lastMonthDate.monthValue) {
-                lastMonthSum += entry.count
+        // Collect completion dates once for both strength and streak calculators
+        val completionDates = HashSet<LocalDate>((agg.countsByDate.size * 4) / 3 + 1)
+        var minCompletionDate: LocalDate? = null
+        for ((d, sum) in agg.countsByDate) {
+            if (sum >= targetCount) {
+                completionDates.add(d)
+                if (minCompletionDate == null || d.isBefore(minCompletionDate)) {
+                    minCompletionDate = d
+                }
             }
         }
+
+        val (strengthScore, strengthStatus) = calculateHabitStrengthFast(
+            completionDates = completionDates,
+            minEntryDate = agg.minEntryDate,
+            today = today,
+            tracker = tracker,
+            scheduledDays = scheduledDays,
+            bounds = bounds
+        )
 
         val percentageChange: Double
         val percentageIsDecrease: Boolean
         val percentageText: String
-
-        if (lastMonthSum == 0) {
-            percentageChange = if (thisMonthSum > 0) 100.0 else 0.0
+        if (agg.lastMonthSum == 0) {
+            percentageChange = if (agg.thisMonthSum > 0) 100.0 else 0.0
             percentageIsDecrease = false
-            percentageText = if (thisMonthSum > 0) "↑100%" else "0%"
+            percentageText = if (agg.thisMonthSum > 0) "↑100%" else "0%"
         } else {
-            val diff = thisMonthSum - lastMonthSum
-            percentageChange = (diff.toDouble() / lastMonthSum.toDouble()) * 100.0
+            val diff = agg.thisMonthSum - agg.lastMonthSum
+            percentageChange = (diff.toDouble() / agg.lastMonthSum.toDouble()) * 100.0
             percentageIsDecrease = diff < 0
             val absVal = abs(percentageChange)
             val sign = if (diff < 0) "↓" else "↑"
@@ -98,10 +169,10 @@ object HabitStatsCalculator {
 
         if (tracker.type == "misc") {
             return HabitStats(
-                totalCount = totalSum,
-                thisYearCount = thisYearSum,
-                thisMonthCount = thisMonthSum,
-                lastMonthCount = lastMonthSum,
+                totalCount = agg.totalSum,
+                thisYearCount = agg.thisYearSum,
+                thisMonthCount = agg.thisMonthSum,
+                lastMonthCount = agg.lastMonthSum,
                 percentageChange = percentageChange,
                 percentageText = percentageText,
                 percentageIsDecrease = percentageIsDecrease,
@@ -114,13 +185,14 @@ object HabitStatsCalculator {
         }
 
         if (tracker.type == "bad") {
-            val allDates = list.mapNotNull { parseLocalDateOrNull(it.dateString) }.sorted()
-            if (allDates.isEmpty()) {
+            val firstDate = agg.minEntryDate
+            val maxEntryDate = agg.maxEntryDate
+            if (firstDate == null || maxEntryDate == null) {
                 return HabitStats(
-                    totalCount = totalSum,
-                    thisYearCount = thisYearSum,
-                    thisMonthCount = thisMonthSum,
-                    lastMonthCount = lastMonthSum,
+                    totalCount = agg.totalSum,
+                    thisYearCount = agg.thisYearSum,
+                    thisMonthCount = agg.thisMonthSum,
+                    lastMonthCount = agg.lastMonthSum,
                     percentageChange = percentageChange,
                     percentageText = percentageText,
                     percentageIsDecrease = percentageIsDecrease,
@@ -132,55 +204,69 @@ object HabitStatsCalculator {
                 )
             }
 
-            val firstDate = allDates.first()
-            val upperBoundary = if (allDates.last().isAfter(today)) allDates.last() else today
-            val activeDates = list.filter { it.count > 0 }.mapNotNull { parseLocalDateOrNull(it.dateString) }.sorted()
+            val upperBoundary = if (maxEntryDate.isAfter(today)) maxEntryDate else today
+            val activeSlipDates = ArrayList<LocalDate>()
+            for ((d, cnt) in agg.countsByDate) {
+                if (cnt > 0) activeSlipDates.add(d)
+            }
+            activeSlipDates.sort()
 
-            val currentStreak = if (activeDates.isNotEmpty()) {
-                val slipDiff = ChronoUnit.DAYS.between(activeDates.last(), upperBoundary).toInt()
+            val currentStreak = if (activeSlipDates.isNotEmpty()) {
+                val slipDiff = ChronoUnit.DAYS.between(activeSlipDates.last(), upperBoundary).toInt()
                 maxOf(0, slipDiff)
             } else {
                 ChronoUnit.DAYS.between(firstDate, upperBoundary).toInt() + 1
             }
 
-            val cleanIntervals = mutableListOf<Pair<LocalDate, LocalDate>>()
-            if (activeDates.isEmpty()) {
-                if (!firstDate.isAfter(upperBoundary)) {
-                    cleanIntervals.add(firstDate to upperBoundary)
-                }
-            } else {
-                if (firstDate.isBefore(activeDates.first())) {
-                    cleanIntervals.add(firstDate to activeDates.first().minusDays(1))
-                }
-                for (i in 1 until activeDates.size) {
-                    val s1 = activeDates[i - 1]
-                    val s2 = activeDates[i]
-                    if (s1.plusDays(1).isBefore(s2)) {
-                        cleanIntervals.add(s1.plusDays(1) to s2.minusDays(1))
-                    }
-                }
-                if (activeDates.last().isBefore(upperBoundary)) {
-                    cleanIntervals.add(activeDates.last().plusDays(1) to upperBoundary)
-                }
-            }
-
             var maxLen = 0
             var bestStart: LocalDate? = null
             var bestEnd: LocalDate? = null
-            cleanIntervals.forEach { (start, end) ->
-                val len = ChronoUnit.DAYS.between(start, end).toInt() + 1
-                if (len > maxLen) {
-                    maxLen = len
-                    bestStart = start
-                    bestEnd = end
+            if (activeSlipDates.isEmpty()) {
+                if (!firstDate.isAfter(upperBoundary)) {
+                    maxLen = ChronoUnit.DAYS.between(firstDate, upperBoundary).toInt() + 1
+                    bestStart = firstDate
+                    bestEnd = upperBoundary
+                }
+            } else {
+                if (firstDate.isBefore(activeSlipDates.first())) {
+                    val end = activeSlipDates.first().minusDays(1)
+                    val len = ChronoUnit.DAYS.between(firstDate, end).toInt() + 1
+                    if (len > maxLen) {
+                        maxLen = len
+                        bestStart = firstDate
+                        bestEnd = end
+                    }
+                }
+                for (i in 1 until activeSlipDates.size) {
+                    val s1 = activeSlipDates[i - 1]
+                    val s2 = activeSlipDates[i]
+                    if (s1.plusDays(1).isBefore(s2)) {
+                        val start = s1.plusDays(1)
+                        val end = s2.minusDays(1)
+                        val len = ChronoUnit.DAYS.between(start, end).toInt() + 1
+                        if (len > maxLen) {
+                            maxLen = len
+                            bestStart = start
+                            bestEnd = end
+                        }
+                    }
+                }
+                if (activeSlipDates.last().isBefore(upperBoundary)) {
+                    val start = activeSlipDates.last().plusDays(1)
+                    val len = ChronoUnit.DAYS.between(start, upperBoundary).toInt() + 1
+                    if (len > maxLen) {
+                        maxLen = len
+                        bestStart = start
+                        bestEnd = upperBoundary
+                    }
                 }
             }
 
             return HabitStats(
-                totalCount = totalSum,
-                thisYearCount = thisYearSum,
-                thisMonthCount = thisMonthSum,
-                lastMonthCount = lastMonthSum,
+                totalCount = agg.totalSum,
+                thisYearCount = agg.thisYearSum,
+                thisMonthCount = agg.thisMonthSum,
+                lastMonthCount = agg.lastMonthSum,
                 percentageChange = percentageChange,
                 percentageText = percentageText,
                 percentageIsDecrease = percentageIsDecrease,
@@ -193,12 +279,18 @@ object HabitStatsCalculator {
         }
 
         if (tracker.frequencyType == "weekly_quota") {
-            val streakRes = calculateWeeklyQuotaStreaks(list, today, tracker, vacation)
+            val streakRes = calculateWeeklyQuotaStreaksFast(
+                completedDates = completionDates,
+                minCompletedDate = minCompletionDate,
+                today = today,
+                tracker = tracker,
+                bounds = bounds
+            )
             return HabitStats(
-                totalCount = totalSum,
-                thisYearCount = thisYearSum,
-                thisMonthCount = thisMonthSum,
-                lastMonthCount = lastMonthSum,
+                totalCount = agg.totalSum,
+                thisYearCount = agg.thisYearSum,
+                thisMonthCount = agg.thisMonthSum,
+                lastMonthCount = agg.lastMonthSum,
                 percentageChange = percentageChange,
                 percentageText = percentageText,
                 percentageIsDecrease = percentageIsDecrease,
@@ -210,14 +302,20 @@ object HabitStatsCalculator {
             )
         }
 
-        val frozenDates = freezeHist.split(",").filter { it.isNotBlank() }.toSet()
-        val streakRes = calculateStreaks(list, frozenDates, freezeActive, today, tracker, vacation)
+        val streakRes = calculateStreaksFast(
+            completedDates = completionDates,
+            frozenHist = freezeHist,
+            activeFreeze = freezeActive,
+            today = today,
+            scheduledDays = scheduledDays,
+            bounds = bounds
+        )
 
         return HabitStats(
-            totalCount = totalSum,
-            thisYearCount = thisYearSum,
-            thisMonthCount = thisMonthSum,
-            lastMonthCount = lastMonthSum,
+            totalCount = agg.totalSum,
+            thisYearCount = agg.thisYearSum,
+            thisMonthCount = agg.thisMonthSum,
+            lastMonthCount = agg.lastMonthSum,
             percentageChange = percentageChange,
             percentageText = percentageText,
             percentageIsDecrease = percentageIsDecrease,
@@ -236,20 +334,42 @@ object HabitStatsCalculator {
         vacation: VacationPauseState = VacationPauseState()
     ): Pair<Int, String> {
         if (list.isEmpty()) return Pair(0, "Starting 🌱")
-
         val target = tracker.targetCount.coerceAtLeast(1)
-        val completionDates = list.groupBy { it.dateString }
-            .filter { (_, entries) -> entries.sumOf { it.count } >= target }
-            .keys
-            .mapNotNull { parseLocalDateOrNull(it) }
-            .toSet()
+        val countsByDate = HashMap<LocalDate, Int>((list.size * 4) / 3 + 1)
+        var minEntryDate: LocalDate? = null
+        for (entry in list) {
+            val parsed = parseLocalDateOrNull(entry.dateString) ?: continue
+            if (minEntryDate == null || parsed.isBefore(minEntryDate)) minEntryDate = parsed
+            countsByDate[parsed] = (countsByDate[parsed] ?: 0) + entry.count
+        }
+        if (minEntryDate == null) return Pair(0, "Starting 🌱")
+        val completionDates = HashSet<LocalDate>()
+        for ((d, sum) in countsByDate) {
+            if (sum >= target) completionDates.add(d)
+        }
+        return calculateHabitStrengthFast(
+            completionDates = completionDates,
+            minEntryDate = minEntryDate,
+            today = today,
+            tracker = tracker,
+            scheduledDays = getScheduledDaysOfWeek(tracker),
+            bounds = VacationPauseHelper.parseBounds(vacation, tracker.pausedUntilDate)
+        )
+    }
 
-        val sortedDates = list.mapNotNull { parseLocalDateOrNull(it.dateString) }.sorted()
-        if (sortedDates.isEmpty()) return Pair(0, "Starting 🌱")
+    private fun calculateHabitStrengthFast(
+        completionDates: Set<LocalDate>,
+        minEntryDate: LocalDate?,
+        today: LocalDate,
+        tracker: TrackerConfig,
+        scheduledDays: Set<DayOfWeek>,
+        bounds: ParsedVacationBounds
+    ): Pair<Int, String> {
+        if (minEntryDate == null) return Pair(0, "Starting 🌱")
 
         if (tracker.frequencyType == "weekly_quota") {
             val weeklyTarget = tracker.weeklyTarget.coerceIn(1, 7)
-            val startMonday = sortedDates.first().with(DayOfWeek.MONDAY)
+            val startMonday = minEntryDate.with(DayOfWeek.MONDAY)
             val currentMonday = today.with(DayOfWeek.MONDAY)
 
             var strength = 0.0
@@ -262,12 +382,8 @@ object HabitStatsCalculator {
                 var pausedDaysInWeek = 0
                 for (d in 0..6) {
                     val day = weekMon.plusDays(d.toLong())
-                    if (day in completionDates) {
-                        distinctCompletedDays++
-                    }
-                    if (VacationPauseHelper.isPausedOnEffectiveDate(day, tracker.pausedUntilDate, vacation)) {
-                        pausedDaysInWeek++
-                    }
+                    if (day in completionDates) distinctCompletedDays++
+                    if (bounds.isPausedOn(day)) pausedDaysInWeek++
                 }
                 val isSuccessfulWeek = distinctCompletedDays >= weeklyTarget
                 val isProtectedWeek = pausedDaysInWeek >= 4
@@ -285,27 +401,26 @@ object HabitStatsCalculator {
             return Pair(score, strengthStatusForScore(score))
         }
 
-        val startDate = sortedDates.first().coerceAtLeast(today.minusDays(180))
-        val allowedDaysSet = getScheduledDaysOfWeek(tracker)
+        val minBound = today.minusDays(180)
+        val startDate = if (minEntryDate.isBefore(minBound)) minBound else minEntryDate
 
         var strength = 0.0
         val alpha = 0.05
         val beta = 0.035
 
         var cur = startDate
+        val isBad = tracker.type == "bad"
         while (!cur.isAfter(today)) {
-            val isPaused = VacationPauseHelper.isPausedOnEffectiveDate(cur, tracker.pausedUntilDate, vacation)
-            val isTargetDay = cur.dayOfWeek in allowedDaysSet
-            if (tracker.type == "bad") {
+            val isPaused = bounds.isPausedOn(cur)
+            if (isBad) {
                 val hadSlip = cur in completionDates
                 if (!hadSlip && !isPaused) {
                     strength += alpha * (1.0 - strength)
                 } else if (hadSlip) {
                     strength *= (1.0 - beta * 2.5)
                 }
-            } else if (isTargetDay) {
-                val done = cur in completionDates
-                if (done) {
+            } else if (cur.dayOfWeek in scheduledDays) {
+                if (cur in completionDates) {
                     strength += alpha * (1.0 - strength)
                 } else if (cur.isBefore(today) && !isPaused) {
                     strength *= (1.0 - beta)
@@ -333,34 +448,51 @@ object HabitStatsCalculator {
         vacation: VacationPauseState = VacationPauseState()
     ): StreakResult {
         val targetCount = tracker.targetCount.coerceAtLeast(1)
+        val countsByDate = HashMap<LocalDate, Int>()
+        for (entry in list) {
+            val d = parseLocalDateOrNull(entry.dateString) ?: continue
+            countsByDate[d] = (countsByDate[d] ?: 0) + entry.count
+        }
+        val completedDates = HashSet<LocalDate>()
+        var minDate: LocalDate? = null
+        for ((d, sum) in countsByDate) {
+            if (sum >= targetCount) {
+                completedDates.add(d)
+                if (minDate == null || d.isBefore(minDate)) minDate = d
+            }
+        }
+        return calculateWeeklyQuotaStreaksFast(
+            completedDates = completedDates,
+            minCompletedDate = minDate,
+            today = today,
+            tracker = tracker,
+            bounds = VacationPauseHelper.parseBounds(vacation, tracker.pausedUntilDate)
+        )
+    }
+
+    private fun calculateWeeklyQuotaStreaksFast(
+        completedDates: Set<LocalDate>,
+        minCompletedDate: LocalDate?,
+        today: LocalDate,
+        tracker: TrackerConfig,
+        bounds: ParsedVacationBounds
+    ): StreakResult {
+        if (completedDates.isEmpty() || minCompletedDate == null) return StreakResult(0, 0, null, null)
+
         val weeklyTarget = tracker.weeklyTarget.coerceIn(1, 7)
-
-        val completedDates = list
-            .groupBy { it.dateString }
-            .filter { (_, entries) -> entries.sumOf { it.count } >= targetCount }
-            .keys
-            .mapNotNull { parseLocalDateOrNull(it) }
-            .toSet()
-
-        if (completedDates.isEmpty()) return StreakResult(0, 0, null, null)
-
-        val startMonday = completedDates.minOrNull()!!.with(DayOfWeek.MONDAY)
+        val startMonday = minCompletedDate.with(DayOfWeek.MONDAY)
         val currentMonday = today.with(DayOfWeek.MONDAY)
 
-        val completedWeeks = mutableSetOf<LocalDate>()
-        val protectedWeeks = mutableSetOf<LocalDate>()
+        val completedWeeks = HashSet<LocalDate>()
+        val protectedWeeks = HashSet<LocalDate>()
         var weekCursor = startMonday
         while (!weekCursor.isAfter(currentMonday)) {
             var distinctCompletedDays = 0
             var pausedDays = 0
             for (d in 0..6) {
                 val day = weekCursor.plusDays(d.toLong())
-                if (day in completedDates) {
-                    distinctCompletedDays++
-                }
-                if (VacationPauseHelper.isPausedOnEffectiveDate(day, tracker.pausedUntilDate, vacation)) {
-                    pausedDays++
-                }
+                if (day in completedDates) distinctCompletedDays++
+                if (bounds.isPausedOn(day)) pausedDays++
             }
             if (distinctCompletedDays >= weeklyTarget) {
                 completedWeeks.add(weekCursor)
@@ -426,21 +558,72 @@ object HabitStatsCalculator {
         vacation: VacationPauseState = VacationPauseState()
     ): StreakResult {
         val target = tracker.targetCount.coerceAtLeast(1)
-        val completedDates = list
-            .groupBy { it.dateString }
-            .filter { (_, entries) -> entries.sumOf { it.count } >= target }
-            .keys
-            .toSet()
+        val countsByDate = HashMap<LocalDate, Int>()
+        for (entry in list) {
+            val d = parseLocalDateOrNull(entry.dateString) ?: continue
+            countsByDate[d] = (countsByDate[d] ?: 0) + entry.count
+        }
+        val completedDates = HashSet<LocalDate>()
+        for ((d, sum) in countsByDate) {
+            if (sum >= target) completedDates.add(d)
+        }
+        val dateSet = HashSet<LocalDate>(completedDates.size + frozenDates.size + 2)
+        dateSet.addAll(completedDates)
+        for (f in frozenDates) {
+            parseLocalDateOrNull(f)?.let { dateSet.add(it) }
+        }
+        activeFreeze?.let { parseLocalDateOrNull(it)?.let { d -> dateSet.add(d) } }
+        return calculateStreaksFromDateSet(
+            dateSet = dateSet,
+            today = today,
+            scheduledDays = getScheduledDaysOfWeek(tracker),
+            bounds = VacationPauseHelper.parseBounds(vacation, tracker.pausedUntilDate)
+        )
+    }
 
-        val dates = completedDates + frozenDates + listOfNotNull(activeFreeze)
-        val scheduledDays = getScheduledDaysOfWeek(tracker)
-        if (dates.isEmpty()) return StreakResult(0, 0, null, null)
+    private fun calculateStreaksFast(
+        completedDates: Set<LocalDate>,
+        frozenHist: String,
+        activeFreeze: String?,
+        today: LocalDate,
+        scheduledDays: Set<DayOfWeek>,
+        bounds: ParsedVacationBounds
+    ): StreakResult {
+        val dateSet = HashSet<LocalDate>(completedDates.size + 8)
+        dateSet.addAll(completedDates)
+        if (frozenHist.isNotBlank()) {
+            var start = 0
+            while (start <= frozenHist.length) {
+                val comma = frozenHist.indexOf(',', start)
+                val end = if (comma < 0) frozenHist.length else comma
+                if (end > start) {
+                    parseLocalDateOrNull(frozenHist.substring(start, end))?.let { dateSet.add(it) }
+                }
+                if (comma < 0) break
+                start = comma + 1
+            }
+        }
+        activeFreeze?.let { parseLocalDateOrNull(it)?.let { d -> dateSet.add(d) } }
+        return calculateStreaksFromDateSet(
+            dateSet = dateSet,
+            today = today,
+            scheduledDays = scheduledDays,
+            bounds = bounds
+        )
+    }
 
-        val parsedDates = dates.mapNotNull { parseLocalDateOrNull(it) }.sorted()
-        if (parsedDates.isEmpty()) return StreakResult(0, 0, null, null)
-
-        val dateSet = parsedDates.toSet()
-        val firstDate = parsedDates.first()
+    private fun calculateStreaksFromDateSet(
+        dateSet: Set<LocalDate>,
+        today: LocalDate,
+        scheduledDays: Set<DayOfWeek>,
+        bounds: ParsedVacationBounds
+    ): StreakResult {
+        if (dateSet.isEmpty()) return StreakResult(0, 0, null, null)
+        var firstDate: LocalDate? = null
+        for (d in dateSet) {
+            if (firstDate == null || d.isBefore(firstDate)) firstDate = d
+        }
+        val startDate: LocalDate = firstDate ?: return StreakResult(0, 0, null, null)
 
         var currentStreak = 0
         var checkDate = if (today.dayOfWeek in scheduledDays && today in dateSet) {
@@ -450,13 +633,13 @@ object HabitStatsCalculator {
             today.minusDays(1)
         }
 
-        while (!checkDate.isBefore(firstDate.minusDays(7))) {
-            val isPaused = VacationPauseHelper.isPausedOnEffectiveDate(checkDate, tracker.pausedUntilDate, vacation)
+        val lowerBound = startDate.minusDays(7)
+        while (!checkDate.isBefore(lowerBound)) {
             if (checkDate.dayOfWeek in scheduledDays) {
                 if (checkDate in dateSet) {
                     currentStreak++
                     checkDate = checkDate.minusDays(1)
-                } else if (isPaused) {
+                } else if (bounds.isPausedOn(checkDate)) {
                     checkDate = checkDate.minusDays(1)
                 } else {
                     break
@@ -472,9 +655,8 @@ object HabitStatsCalculator {
         var tempStreak = 0
         var tempStart: LocalDate? = null
 
-        var cur = firstDate
+        var cur: LocalDate = startDate
         while (!cur.isAfter(today)) {
-            val isPaused = VacationPauseHelper.isPausedOnEffectiveDate(cur, tracker.pausedUntilDate, vacation)
             if (cur.dayOfWeek in scheduledDays) {
                 if (cur in dateSet) {
                     if (tempStreak == 0) tempStart = cur
@@ -484,7 +666,7 @@ object HabitStatsCalculator {
                         bestStart = tempStart
                         bestEnd = cur
                     }
-                } else if (!isPaused) {
+                } else if (!bounds.isPausedOn(cur)) {
                     tempStreak = 0
                     tempStart = null
                 }
@@ -499,10 +681,10 @@ object HabitStatsCalculator {
     fun formatStreakTimeline(start: LocalDate?, end: LocalDate?): String? {
         if (start == null || end == null) return null
         val startDay = start.dayOfMonth
-        val startMonth = start.month.getDisplayName(TextStyle.SHORT, Locale.US).lowercase()
+        val startMonth = SHORT_MONTHS_LOWER[start.monthValue - 1]
         val startYear = start.year
         val endDay = end.dayOfMonth
-        val endMonth = end.month.getDisplayName(TextStyle.SHORT, Locale.US).lowercase()
+        val endMonth = SHORT_MONTHS_LOWER[end.monthValue - 1]
         val endYear = end.year
 
         return if (startYear == endYear) {
@@ -517,9 +699,13 @@ object HabitStatsCalculator {
         }
     }
 
-    private fun parseLocalDateOrNull(dateString: String): LocalDate? = try {
-        LocalDate.parse(dateString, DATE_FORMATTER)
-    } catch (_: Exception) {
-        null
+    private fun parseLocalDateOrNull(dateString: String): LocalDate? {
+        val clean = dateString.trim()
+        if (clean.isEmpty()) return null
+        return try {
+            LocalDate.parse(clean, DATE_FORMATTER)
+        } catch (_: Exception) {
+            null
+        }
     }
 }

@@ -33,6 +33,11 @@ fun ConfettiCelebration(
     onFinished: () -> Unit = {}
 ) {
     if (!isTriggered) return
+    val reducedMotion = LocalReducedMotion.current
+    if (reducedMotion) {
+        LaunchedEffect(isTriggered) { onFinished() }
+        return
+    }
 
     val progress = remember { Animatable(0f) }
     val particles = remember {

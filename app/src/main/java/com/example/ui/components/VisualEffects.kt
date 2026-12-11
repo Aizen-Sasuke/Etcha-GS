@@ -102,7 +102,7 @@ fun Modifier.springPressScale(
     depressDp: Dp = 1.dp,
     enabled: Boolean = true
 ): Modifier = composed {
-    if (!enabled) return@composed this
+    if (!enabled || LocalReducedMotion.current) return@composed this
     var isPressed by remember { mutableStateOf(false) }
     val pressProgress by animateFloatAsState(
         targetValue = if (isPressed) 1f else 0f,
@@ -270,6 +270,18 @@ fun AnimatedNumberText(
     fontWeight: FontWeight = FontWeight.Bold,
     modifier: Modifier = Modifier
 ) {
+    if (LocalReducedMotion.current) {
+        Text(
+            text = "$value$suffix",
+            color = color,
+            fontSize = fontSize,
+            fontFamily = fontFamily,
+            fontWeight = fontWeight,
+            maxLines = 1,
+            modifier = modifier
+        )
+        return
+    }
     AnimatedContent(
         targetState = value,
         transitionSpec = {
@@ -502,51 +514,62 @@ fun LiquidAmbientBackdrop(
     modifier: Modifier = Modifier,
     content: @Composable BoxScope.() -> Unit
 ) {
-    val isGlass = ThemeStyles.isGlassTheme(selectedTheme)
+    val reducedMotion = LocalReducedMotion.current
+    val effectiveMotion = animateMotion && !reducedMotion
+    val palette = remember(selectedTheme, customPrimaryHex, customBackgroundHex) {
+        ThemeStyles.resolvePalette(selectedTheme, customPrimaryHex, customBackgroundHex)
+    }
+    val isGlass = palette.isGlass
     val appTheme = ThemeStyles.getAppTheme(selectedTheme)
-    val baseBg = ThemeStyles.getBackgroundColor(selectedTheme, customBackgroundHex)
-    val primary = ThemeStyles.getPrimaryColor(selectedTheme, customPrimaryHex)
 
-    if (!isGlass || !animateMotion) {
-        val bgStart = if (isGlass) appTheme.ambientStart else baseBg
-        val bgEnd = if (isGlass) appTheme.ambientEnd else baseBg
-        val highlight = if (isGlass) appTheme.ambientHighlight else primary
-        val tertiary = if (isGlass) appTheme.ambientTertiary else primary
+    if (!isGlass || !effectiveMotion) {
+        val bgStart = palette.ambientStart
+        val bgEnd = palette.ambientEnd
+        val highlight = palette.ambientHighlight
+        val tertiary = palette.ambientTertiary
+        val primaryAlpha = when {
+            isGlass && palette.isDark -> 0.22f
+            isGlass -> 0.18f
+            palette.themeId == "matte_black" -> 0.04f
+            palette.isDark -> 0.10f
+            else -> 0.08f
+        }
+        val secondaryAlpha = when {
+            isGlass && palette.isDark -> 0.18f
+            isGlass -> 0.14f
+            palette.themeId == "matte_black" -> 0.03f
+            palette.isDark -> 0.08f
+            else -> 0.10f
+        }
 
         Box(modifier = modifier) {
             Spacer(
                 modifier = Modifier
                     .fillMaxSize()
                     .drawWithCache {
-                        if (!isGlass) {
-                            onDrawBehind {
-                                drawRect(color = bgStart)
-                            }
-                        } else {
-                            val verticalWash = Brush.verticalGradient(
-                                0f to bgStart,
-                                0.55f to bgEnd,
-                                1f to bgStart
-                            )
-                            val highlightRadius = size.maxDimension * 0.72f
-                            val highlightCenter = Offset(size.width * 0.22f, size.height * 0.18f)
-                            val highlightOrb = Brush.radialGradient(
-                                colors = listOf(highlight.copy(alpha = if (appTheme.isDark) 0.22f else 0.18f), Color.Transparent),
-                                center = highlightCenter,
-                                radius = highlightRadius.coerceAtLeast(1f)
-                            )
-                            val tertiaryRadius = size.maxDimension * 0.68f
-                            val tertiaryCenter = Offset(size.width * 0.84f, size.height * 0.78f)
-                            val tertiaryOrb = Brush.radialGradient(
-                                colors = listOf(tertiary.copy(alpha = if (appTheme.isDark) 0.18f else 0.14f), Color.Transparent),
-                                center = tertiaryCenter,
-                                radius = tertiaryRadius.coerceAtLeast(1f)
-                            )
-                            onDrawBehind {
-                                drawRect(brush = verticalWash)
-                                drawCircle(brush = highlightOrb, radius = highlightRadius, center = highlightCenter)
-                                drawCircle(brush = tertiaryOrb, radius = tertiaryRadius, center = tertiaryCenter)
-                            }
+                        val verticalWash = Brush.verticalGradient(
+                            0f to bgStart,
+                            0.55f to bgEnd,
+                            1f to palette.background
+                        )
+                        val highlightRadius = size.maxDimension * 0.72f
+                        val highlightCenter = Offset(size.width * 0.22f, size.height * 0.16f)
+                        val highlightOrb = Brush.radialGradient(
+                            colors = listOf(highlight.copy(alpha = primaryAlpha), Color.Transparent),
+                            center = highlightCenter,
+                            radius = highlightRadius.coerceAtLeast(1f)
+                        )
+                        val tertiaryRadius = size.maxDimension * 0.68f
+                        val tertiaryCenter = Offset(size.width * 0.84f, size.height * 0.78f)
+                        val tertiaryOrb = Brush.radialGradient(
+                            colors = listOf(tertiary.copy(alpha = secondaryAlpha), Color.Transparent),
+                            center = tertiaryCenter,
+                            radius = tertiaryRadius.coerceAtLeast(1f)
+                        )
+                        onDrawBehind {
+                            drawRect(brush = verticalWash)
+                            drawCircle(brush = highlightOrb, radius = highlightRadius, center = highlightCenter)
+                            drawCircle(brush = tertiaryOrb, radius = tertiaryRadius, center = tertiaryCenter)
                         }
                     }
             )
@@ -659,7 +682,8 @@ fun ThemeEffectPreviewCanvas(
     animated: Boolean = true,
     modifier: Modifier = Modifier
 ) {
-    val phaseState: State<Float>? = if (animated && theme.isGlass) {
+    val shouldAnimate = animated && theme.isGlass && !LocalReducedMotion.current
+    val phaseState: State<Float>? = if (shouldAnimate) {
         val transition = rememberInfiniteTransition(label = "preview_fx_${theme.id}")
         transition.animateFloat(
             initialValue = 0f,
@@ -674,8 +698,8 @@ fun ThemeEffectPreviewCanvas(
         null
     }
 
-    val cachedShader = remember(animated, theme.isGlass, theme.effectStyle) {
-        if (animated && theme.isGlass && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+    val cachedShader = remember(shouldAnimate, theme.isGlass, theme.effectStyle) {
+        if (shouldAnimate && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             AgslShaderLibrary.createShader(theme.effectStyle)
         } else {
             null
