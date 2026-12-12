@@ -37,6 +37,7 @@ import com.example.ui.FocusMode
 import com.example.ui.FocusPhase
 import com.example.ui.FocusSessionState
 import com.example.ui.ThemeStyles
+import com.example.ui.components.LiquidGlassBottomSheet
 import com.example.ui.components.LiquidGlassCard
 import com.example.ui.components.LiquidGlassPill
 import com.example.ui.components.LiquidGlassTier
@@ -97,9 +98,9 @@ fun FocusTimerSheet(
     val progress = session.progressFraction(nowEpochMs)
     val trackBgColor = borderColor.copy(alpha = 0.28f)
 
-    ModalBottomSheet(
+    LiquidGlassBottomSheet(
         onDismissRequest = onDismiss,
-        containerColor = cardBgColor
+        palette = palette
     ) {
         Column(
             modifier = Modifier
@@ -295,7 +296,7 @@ fun FocusTimerSheet(
                             contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
                             modifier = Modifier
                                 .weight(1f)
-                                .heightIn(min = 40.dp)
+                                .heightIn(min = 48.dp)
                                 .testTag("focus_preset_${mins}m")
                         ) {
                             Text(

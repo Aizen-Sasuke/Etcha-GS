@@ -65,10 +65,15 @@ class PerHabitReminderTest {
         context.deleteDatabase("habit_tracker_database")
     }
 
+    @Suppress("DEPRECATION")
+    private fun scheduledAlarmIntent(alarm: org.robolectric.shadows.ShadowAlarmManager.ScheduledAlarm): Intent {
+        return Shadows.shadowOf(alarm.operation).savedIntent
+    }
+
     private fun scheduledTrackerIds(): List<String> {
         val shadow = Shadows.shadowOf(alarmManager)
         return shadow.scheduledAlarms.mapNotNull { alarm ->
-            val intent = Shadows.shadowOf(alarm.operation).savedIntent
+            val intent = scheduledAlarmIntent(alarm)
             if (intent.action == ReminderManager.ACTION_HABIT_REMINDER) {
                 intent.getStringExtra(ReminderManager.EXTRA_TRACKER_ID)
             } else {
@@ -80,7 +85,7 @@ class PerHabitReminderTest {
     private fun scheduledAlarmsForTracker(trackerId: String, snoozeOnly: Boolean? = null): List<Intent> {
         val shadow = Shadows.shadowOf(alarmManager)
         return shadow.scheduledAlarms.mapNotNull { alarm ->
-            val intent = Shadows.shadowOf(alarm.operation).savedIntent
+            val intent = scheduledAlarmIntent(alarm)
             if (intent.action == ReminderManager.ACTION_HABIT_REMINDER &&
                 intent.getStringExtra(ReminderManager.EXTRA_TRACKER_ID) == trackerId
             ) {
@@ -95,7 +100,7 @@ class PerHabitReminderTest {
     private fun hasGlobalAlarm(): Boolean {
         val shadow = Shadows.shadowOf(alarmManager)
         return shadow.scheduledAlarms.any { alarm ->
-            Shadows.shadowOf(alarm.operation).savedIntent.action == ReminderManager.ACTION_GLOBAL_REMINDER
+            scheduledAlarmIntent(alarm).action == ReminderManager.ACTION_GLOBAL_REMINDER
         }
     }
 

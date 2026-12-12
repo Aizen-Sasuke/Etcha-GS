@@ -1,19 +1,33 @@
 package com.example
 
+import android.appwidget.AppWidgetManager
 import android.app.Application
 import android.content.Context
+import android.graphics.Color as AndroidColor
 import android.os.Looper
+import android.widget.ImageView
+import android.widget.TextView
+import androidx.compose.material3.Button
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.test.core.app.ApplicationProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -24,11 +38,17 @@ import com.example.data.Tracker
 import com.example.ui.HabitViewModel
 import com.example.ui.ThemeData
 import com.example.ui.ThemeStyles
+import com.example.ui.TrackerConfig
+import com.example.ui.components.LiquidGlassDialog
 import com.example.ui.components.LocalEtchaPalette
 import com.example.ui.components.LocalFloatingDockBottomPadding
 import com.example.ui.components.LocalReducedMotion
+import com.example.ui.screens.AddTrackerSheet
+import com.example.ui.screens.ArchiveTrackerDialog
 import com.example.ui.screens.DailyJournalModal
 import com.example.ui.screens.MainContainer
+import com.example.ui.screens.ThemePickerModal
+import com.example.widget.HabitAppWidgetProvider
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -42,6 +62,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows
 import org.robolectric.annotation.Config
+import java.time.LocalDateTime
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
@@ -325,5 +346,200 @@ class LiquidGlassOverhaulTest {
         composeTestRule.waitForIdle()
         composeTestRule.onNodeWithTag("main_navigation_rail").assertIsDisplayed()
         composeTestRule.onNodeWithTag("floating_add_button").assertIsDisplayed()
+    }
+
+    @Test
+    fun supporterAndWidgetGlassTokensHaveValidContrastAcrossAllThemes() {
+        val sampleThemeIds = ThemeData.ALL_THEMES.map { it.id } + "custom"
+        sampleThemeIds.forEach { themeId ->
+            val palette = ThemeStyles.resolvePalette(themeId, "#C32021", "#EBE4D3")
+            val modalGoldContrast = ThemeStyles.contrastRatio(palette.supporterGoldOnSurface, palette.modalSurface)
+            assertTrue(
+                "supporterGoldOnSurface contrast too low ($modalGoldContrast) for $themeId",
+                modalGoldContrast >= 4.5f
+            )
+            val buttonGoldContrast = ThemeStyles.contrastRatio(palette.supporterGoldInk, palette.supporterGold)
+            assertTrue(
+                "supporterGoldInk contrast too low ($buttonGoldContrast) for $themeId",
+                buttonGoldContrast >= 4.5f
+            )
+
+            val argb = ThemeStyles.resolveArgbPalette(themeId, "#C32021", "#EBE4D3")
+            assertTrue("glassCardFill should be non-transparent for $themeId", AndroidColor.alpha(argb.glassCardFill) > 150)
+            assertTrue("glassRimTop should be non-transparent for $themeId", AndroidColor.alpha(argb.glassRimTop) > 40)
+            assertTrue("glassRimBottom should be non-transparent for $themeId", AndroidColor.alpha(argb.glassRimBottom) > 10)
+            assertTrue("glassPillFill should be non-transparent for $themeId", AndroidColor.alpha(argb.glassPillFill) > 120)
+            assertTrue("glassPillStroke should be non-transparent for $themeId", AndroidColor.alpha(argb.glassPillStroke) > 20)
+        }
+    }
+
+    @Test
+    fun liquidGlassDialogAndMigratedDialogsRenderAndInvokeActions() {
+        val palette = ThemeStyles.resolvePalette("frosted_glacier")
+        var confirmed = false
+        var dismissed = false
+
+        composeTestRule.setContent {
+            CompositionLocalProvider(LocalEtchaPalette provides palette) {
+                LiquidGlassDialog(
+                    onDismissRequest = { dismissed = true },
+                    palette = palette,
+                    title = { Text("Glass Dialog Title") },
+                    confirmButton = {
+                        Button(
+                            onClick = { confirmed = true },
+                            modifier = Modifier.testTag("dialog_confirm_btn")
+                        ) { Text("Confirm") }
+                    },
+                    dismissButton = {
+                        TextButton(
+                            onClick = { dismissed = true },
+                            modifier = Modifier.testTag("dialog_dismiss_btn")
+                        ) { Text("Dismiss") }
+                    }
+                ) {
+                    Text("Body inside translucent Liquid Glass container")
+                }
+            }
+        }
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithText("Glass Dialog Title").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Body inside translucent Liquid Glass container").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("dialog_confirm_btn").performClick()
+        assertTrue(confirmed)
+        composeTestRule.onNodeWithTag("dialog_dismiss_btn").performClick()
+        assertTrue(dismissed)
+    }
+
+    @Test
+    fun archiveDialogRendersWithLiquidGlassAndConfirms() {
+        var archiveConfirmedId: String? = null
+        val palette = ThemeStyles.resolvePalette("revolutionary_cream")
+        composeTestRule.setContent {
+            CompositionLocalProvider(LocalEtchaPalette provides palette) {
+                ArchiveTrackerDialog(
+                    tracker = TrackerConfig(id = "meditate", title = "Meditate", icon = "🧘"),
+                    onDismiss = {},
+                    onConfirm = { archiveConfirmedId = it },
+                    appFont = FontFamily.Default,
+                    primaryColor = palette.primary,
+                    textColor = palette.textPrimary,
+                    secondaryTextColor = palette.textSecondary,
+                    cardBgColor = palette.modalSurface,
+                    borderColor = palette.border
+                )
+            }
+        }
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithText("Archive habit").assertIsDisplayed().performClick()
+        assertEquals("meditate", archiveConfirmedId)
+    }
+
+    @Test
+    fun addTrackerSheetRendersWithLiquidGlassAndSaveButton() {
+        val db = AppDatabase.getDatabase(context)
+        runBlocking {
+            db.trackerDao().getAllTrackersList()
+            db.habitDao().insertPreference(PreferenceEntry("has_seen_onboarding", "true"))
+        }
+        val viewModel = createTestViewModel()
+        runBlocking { viewModel.awaitInitialized() }
+
+        val palette = ThemeStyles.resolvePalette("revolutionary_cream")
+        var sheetDismissed = false
+        composeTestRule.setContent {
+            CompositionLocalProvider(LocalEtchaPalette provides palette) {
+                AddTrackerSheet(
+                    visible = true,
+                    onDismiss = { sheetDismissed = true },
+                    viewModel = viewModel,
+                    appFont = FontFamily.Default,
+                    primaryColor = palette.primary,
+                    textColor = palette.textPrimary,
+                    secondaryTextColor = palette.textSecondary,
+                    cardBgColor = palette.modalSurface,
+                    borderColor = palette.border,
+                    selectedTheme = "revolutionary_cream"
+                )
+            }
+        }
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithText("New Custom Tracker").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Create").performScrollTo().assertIsDisplayed()
+        assertFalse(sheetDismissed)
+    }
+
+    @Test
+    fun themePickerInteractiveControlsMeet48dpAccessibilityTargets() {
+        val db = AppDatabase.getDatabase(context)
+        runBlocking {
+            db.trackerDao().getAllTrackersList()
+            db.habitDao().insertPreference(PreferenceEntry("has_seen_onboarding", "true"))
+        }
+        val viewModel = createTestViewModel()
+        runBlocking { viewModel.awaitInitialized() }
+
+        composeTestRule.setContent {
+            ThemePickerModal(
+                viewModel = viewModel,
+                onClose = {}
+            )
+        }
+        composeTestRule.waitForIdle()
+
+        composeTestRule.onNodeWithTag("theme_filter_all")
+            .assertIsDisplayed()
+            .assertHeightIsAtLeast(48.dp)
+        composeTestRule.onNodeWithTag("theme_studio_motion_toggle")
+            .assertIsDisplayed()
+            .assertHeightIsAtLeast(48.dp)
+        composeTestRule.onNodeWithTag("hero_favorite_button")
+            .assertIsDisplayed()
+            .assertWidthIsAtLeast(48.dp)
+            .assertHeightIsAtLeast(48.dp)
+    }
+
+    @Test
+    fun widgetRendersLiquidGlassRimBitmapsAcrossAllThemeCategories() = runBlocking {
+        val bitmap = HabitAppWidgetProvider.createGlassCardBitmap(
+            widthPx = 320,
+            heightPx = 180,
+            cornerRadiusPx = 22f,
+            fillColor = AndroidColor.argb(230, 240, 236, 226),
+            highlightTopColor = AndroidColor.argb(72, 255, 255, 255),
+            highlightBottomColor = AndroidColor.TRANSPARENT,
+            strokeColor = AndroidColor.argb(210, 255, 255, 255),
+            strokeWidthPx = 2f,
+            strokeBottomColor = AndroidColor.argb(80, 120, 120, 120),
+            fresnelTopColor = AndroidColor.argb(90, 255, 255, 255)
+        )
+        assertEquals(320, bitmap.width)
+        assertEquals(180, bitmap.height)
+
+        val manager = AppWidgetManager.getInstance(context)
+        val shadowManager = Shadows.shadowOf(manager)
+        val widgetId = shadowManager.createWidget(HabitAppWidgetProvider::class.java, R.layout.widget_habit_today)
+        kotlinx.coroutines.delay(200)
+
+        val db = AppDatabase.getDatabase(context)
+        db.trackerDao().deleteAllTrackers()
+        db.trackerDao().insertTracker(Tracker(id = "walk", title = "Walk", icon = "🌱"))
+
+        val categories = listOf(
+            "revolutionary_cream", // light
+            "matte_black",         // dark
+            "frosted_glacier",     // glass
+            "matrix",              // retro
+            "royal_gold_vip"       // vip
+        )
+        val now = LocalDateTime.of(2026, 11, 14, 10, 0)
+        categories.forEach { themeId ->
+            db.habitDao().insertPreference(PreferenceEntry("selected_theme", themeId))
+            HabitAppWidgetProvider.performWidgetUpdate(context, manager, intArrayOf(widgetId), db, now)
+            val rendered = shadowManager.getViewFor(widgetId)
+            val expectedTitleColor = ThemeStyles.resolveArgbPalette(themeId).textPrimary
+            assertEquals(expectedTitleColor, rendered.findViewById<TextView>(R.id.widget_habit_title).currentTextColor)
+            assertTrue(rendered.findViewById<ImageView>(R.id.widget_bg_image).drawable != null)
+        }
     }
 }

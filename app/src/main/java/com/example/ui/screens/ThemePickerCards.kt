@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.ui.AppTheme
 import com.example.ui.ThemeStyles
+import com.example.ui.components.LocalEtchaPalette
 import com.example.ui.components.LocalReducedMotion
 import com.example.ui.components.ThemeEffectPreviewCanvas
 import com.example.ui.components.recessedWell
@@ -48,38 +49,47 @@ internal fun FavoriteHeartPillButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val palette = LocalEtchaPalette.current
+    val rose = palette.favoriteRose
     val heartColor = if (isFavorite) {
-        Color(0xFFFF4D6D)
+        rose
     } else if (isDarkSurface) {
         Color.White.copy(alpha = 0.85f)
     } else {
-        Color(0xFF1F2430)
+        ThemeStyles.contrastOn(Color.White)
     }
     val pillBg = if (isFavorite) {
-        Color(0xFFFF4D6D).copy(alpha = 0.18f)
+        rose.copy(alpha = 0.18f)
     } else if (isDarkSurface) {
         Color.Black.copy(alpha = 0.42f)
     } else {
         Color.White.copy(alpha = 0.82f)
     }
-    val pillBorder = if (isFavorite) Color(0xFFFF4D6D).copy(alpha = 0.65f) else accentColor.copy(alpha = 0.25f)
+    val pillBorder = if (isFavorite) rose.copy(alpha = 0.65f) else accentColor.copy(alpha = 0.25f)
 
     Box(
         modifier = modifier
-            .size(30.dp)
+            .size(48.dp)
             .clip(CircleShape)
-            .background(pillBg)
-            .border(0.8.dp, pillBorder, CircleShape)
             .clickable { onClick() }
             .testTag(testTag),
         contentAlignment = Alignment.Center
     ) {
-        Icon(
-            imageVector = if (isFavorite) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
-            contentDescription = contentDescription,
-            tint = heartColor,
-            modifier = Modifier.size(15.dp)
-        )
+        Box(
+            modifier = Modifier
+                .size(30.dp)
+                .clip(CircleShape)
+                .background(pillBg)
+                .border(0.8.dp, pillBorder, CircleShape),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = if (isFavorite) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
+                contentDescription = contentDescription,
+                tint = heartColor,
+                modifier = Modifier.size(15.dp)
+            )
+        }
     }
 }
 
@@ -96,6 +106,7 @@ internal fun ThemeHeroPreviewCard(
     onUnlockOrApply: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val palette = LocalEtchaPalette.current
     val reducedMotion = LocalReducedMotion.current
     val cardColor = if (heroTheme.isGlass) heroTheme.card.copy(alpha = heroTheme.glassAlpha) else heroTheme.card
     val heroPrimary = heroTheme.primary
@@ -209,39 +220,46 @@ internal fun ThemeHeroPreviewCard(
 
                     Box(
                         modifier = Modifier
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(
-                                when {
-                                    isLocked -> Color(0xFFFFD700)
-                                    isApplied -> heroTheme.card.copy(alpha = 0.85f)
-                                    else -> heroPrimary
-                                }
-                            )
-                            .border(
-                                0.8.dp,
-                                if (isApplied && !isLocked) heroPrimary else Color.Transparent,
-                                RoundedCornerShape(10.dp)
-                            )
-                            .clickable { onUnlockOrApply() }
-                            .padding(horizontal = 10.dp, vertical = 6.dp),
+                            .heightIn(min = 48.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .clickable { onUnlockOrApply() },
                         contentAlignment = Alignment.Center
                     ) {
-                        Text(
-                            text = when {
-                                isLocked -> "👑 Unlock"
-                                isApplied -> "✓ Active"
-                                else -> "Apply"
-                            },
-                            fontFamily = appFont,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = when {
-                                isLocked -> Color(0xFF1F1600)
-                                isApplied -> heroAccentText
-                                else -> heroOnPrimary
-                            },
-                            maxLines = 1
-                        )
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(
+                                    when {
+                                        isLocked -> palette.supporterGold
+                                        isApplied -> heroTheme.card.copy(alpha = 0.85f)
+                                        else -> heroPrimary
+                                    }
+                                )
+                                .border(
+                                    0.8.dp,
+                                    if (isApplied && !isLocked) heroPrimary else Color.Transparent,
+                                    RoundedCornerShape(10.dp)
+                                )
+                                .padding(horizontal = 10.dp, vertical = 6.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = when {
+                                    isLocked -> "👑 Unlock"
+                                    isApplied -> "✓ Active"
+                                    else -> "Apply"
+                                },
+                                fontFamily = appFont,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = when {
+                                    isLocked -> palette.supporterGoldInk
+                                    isApplied -> heroAccentText
+                                    else -> heroOnPrimary
+                                },
+                                maxLines = 1
+                            )
+                        }
                     }
                 }
             }
@@ -341,10 +359,12 @@ internal fun ThemeCategoryFilterChip(
     testTag: String,
     onClick: () -> Unit
 ) {
-    val accentGold = Color(0xFFD99B00)
+    val palette = LocalEtchaPalette.current
+    val accentGold = palette.supporterGoldOnSurface
+    val goldFill = palette.supporterGold
     val bg = when {
-        isSpecialHighlight && selected -> Color(0xFFFFD700).copy(alpha = 0.25f)
-        isSpecialHighlight -> Color(0xFFFFD700).copy(alpha = 0.11f)
+        isSpecialHighlight && selected -> goldFill.copy(alpha = 0.25f)
+        isSpecialHighlight -> goldFill.copy(alpha = 0.11f)
         selected -> primaryColor.copy(alpha = 0.20f)
         else -> cardBgColor
     }
@@ -362,23 +382,30 @@ internal fun ThemeCategoryFilterChip(
 
     Box(
         modifier = Modifier
-            .heightIn(min = 38.dp)
+            .heightIn(min = 48.dp)
             .clip(chipShape)
-            .background(bg)
-            .border(if (selected) 1.4.dp else 0.8.dp, stroke, chipShape)
             .clickable { onClick() }
-            .padding(horizontal = 13.dp, vertical = 7.dp)
             .testTag(testTag),
         contentAlignment = Alignment.Center
     ) {
-        Text(
-            text = label,
-            fontFamily = appFont,
-            fontSize = 12.sp,
-            color = labelColor,
-            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-            maxLines = 1
-        )
+        Box(
+            modifier = Modifier
+                .heightIn(min = 36.dp)
+                .clip(chipShape)
+                .background(bg)
+                .border(if (selected) 1.4.dp else 0.8.dp, stroke, chipShape)
+                .padding(horizontal = 13.dp, vertical = 7.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = label,
+                fontFamily = appFont,
+                fontSize = 12.sp,
+                color = labelColor,
+                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                maxLines = 1
+            )
+        }
     }
 }
 
@@ -454,6 +481,7 @@ fun ThemeSwatchCard(
     onToggleFavorite: () -> Unit = {},
     onSelect: () -> Unit
 ) {
+    val palette = LocalEtchaPalette.current
     val reducedMotion = LocalReducedMotion.current
     val isSelected = selectedTheme == theme.id
     val isLocked = theme.isSupporterOnly && !isSupporter
@@ -549,9 +577,9 @@ fun ThemeSwatchCard(
             Row(
                 modifier = Modifier
                     .align(Alignment.TopStart)
-                    .padding(6.dp),
+                    .padding(horizontal = 2.dp, vertical = 2.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                horizontalArrangement = Arrangement.spacedBy(2.dp)
             ) {
                 FavoriteHeartPillButton(
                     isFavorite = isFavorite,
@@ -567,12 +595,12 @@ fun ThemeSwatchCard(
                         modifier = Modifier
                             .clip(RoundedCornerShape(7.dp))
                             .background(
-                                if (theme.isSupporterOnly) Color(0xFFFFD700).copy(alpha = 0.90f)
+                                if (theme.isSupporterOnly) palette.supporterGold.copy(alpha = 0.90f)
                                 else theme.card.copy(alpha = if (theme.isGlass) 0.78f else 0.88f)
                             )
                             .border(
                                 0.6.dp,
-                                if (theme.isSupporterOnly) Color(0xFFFFD700) else Color.White.copy(alpha = if (theme.isDark) 0.28f else 0.7f),
+                                if (theme.isSupporterOnly) palette.supporterGold else Color.White.copy(alpha = if (theme.isDark) 0.28f else 0.7f),
                                 RoundedCornerShape(7.dp)
                             )
                             .padding(horizontal = 6.dp, vertical = 2.dp)
@@ -582,7 +610,7 @@ fun ThemeSwatchCard(
                             fontFamily = appFont,
                             fontSize = 7.5.sp,
                             fontWeight = FontWeight.Bold,
-                            color = if (theme.isSupporterOnly) Color(0xFF221600) else theme.textPrimary,
+                            color = if (theme.isSupporterOnly) palette.supporterGoldInk else theme.textPrimary,
                             maxLines = 1
                         )
                     }
@@ -602,7 +630,7 @@ fun ThemeSwatchCard(
                     Icon(
                         imageVector = Icons.Default.Lock,
                         contentDescription = "Supporter Locked",
-                        tint = Color(0xFFFFD700),
+                        tint = palette.supporterGold,
                         modifier = Modifier.size(12.dp)
                     )
                 }

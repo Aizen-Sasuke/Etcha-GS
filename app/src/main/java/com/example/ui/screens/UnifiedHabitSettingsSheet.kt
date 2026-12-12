@@ -26,12 +26,10 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -54,10 +52,10 @@ import com.example.ui.ThemeStyles
 import com.example.ui.TrackerConfig
 import com.example.ui.VacationPauseHelper
 import com.example.ui.VacationPauseState
+import com.example.ui.components.LiquidGlassBottomSheet
 import com.example.ui.components.LiquidGlassCard
 import com.example.ui.components.LiquidGlassPill
 import com.example.ui.components.LiquidGlassTier
-import com.example.ui.components.LocalEtchaPalette
 import com.example.ui.components.liquidGlassSurface
 import com.example.ui.components.recessedWell
 import java.time.LocalDate
@@ -123,12 +121,11 @@ fun UnifiedHabitSettingsSheet(
     }
 
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    ModalBottomSheet(
+    LiquidGlassBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = cardBgColor
+        palette = palette
     ) {
-        CompositionLocalProvider(LocalEtchaPalette provides palette) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -200,7 +197,7 @@ fun UnifiedHabitSettingsSheet(
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxHeight()
-                            .heightIn(min = 44.dp)
+                            .heightIn(min = 48.dp)
                             .testTag("habit_settings_quick_pause")
                     ) {
                         Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -229,7 +226,7 @@ fun UnifiedHabitSettingsSheet(
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxHeight()
-                            .heightIn(min = 44.dp)
+                            .heightIn(min = 48.dp)
                             .testTag("habit_settings_quick_archive")
                     ) {
                         Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -260,7 +257,7 @@ fun UnifiedHabitSettingsSheet(
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxHeight()
-                            .heightIn(min = 44.dp)
+                            .heightIn(min = 48.dp)
                             .testTag("habit_settings_quick_delete")
                     ) {
                         Row(
@@ -305,7 +302,7 @@ fun UnifiedHabitSettingsSheet(
                             modifier = Modifier
                                 .weight(1f)
                                 .fillMaxHeight()
-                                .heightIn(min = 42.dp)
+                                .heightIn(min = 48.dp)
                                 .clip(RoundedCornerShape(9.dp))
                                 .background(if (isSel) primaryColor else Color.Transparent)
                                 .clickable { selectedTab = idx }
@@ -418,7 +415,7 @@ fun UnifiedHabitSettingsSheet(
                                                 contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp),
                                                 modifier = Modifier
                                                     .weight(1f)
-                                                    .heightIn(min = 42.dp)
+                                                    .heightIn(min = 48.dp)
                                                     .testTag("habit_settings_pause_$idx")
                                             ) {
                                                 Text(
@@ -536,7 +533,6 @@ fun UnifiedHabitSettingsSheet(
                             overflow = TextOverflow.Ellipsis
                         )
                     }
-                }
             }
         }
     }

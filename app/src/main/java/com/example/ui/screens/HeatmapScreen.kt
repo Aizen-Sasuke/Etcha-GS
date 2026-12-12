@@ -9,7 +9,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -33,6 +32,7 @@ import com.example.data.HabitEntry
 import com.example.ui.HabitViewModel
 import com.example.ui.ResolvedThemePalette
 import com.example.ui.ThemeStyles
+import com.example.ui.components.LiquidGlassBottomSheet
 import com.example.ui.components.LiquidGlassCard
 import com.example.ui.components.LiquidGlassPill
 import com.example.ui.components.LiquidGlassTier
@@ -117,9 +117,9 @@ fun HeatmapScreen(
     CompositionLocalProvider(LocalEtchaPalette provides palette) {
         if (showCellDetails && selectedCellDate != null) {
             @OptIn(ExperimentalMaterial3Api::class)
-            ModalBottomSheet(
+            LiquidGlassBottomSheet(
                 onDismissRequest = { showCellDetails = false },
-                containerColor = modalBgColor
+                palette = palette
             ) {
                 Column(
                     modifier = Modifier

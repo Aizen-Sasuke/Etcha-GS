@@ -151,7 +151,9 @@ class HabitAppWidgetProvider : AppWidgetProvider() {
             cornerRadiusPx: Float,
             fillColor: Int,
             strokeColor: Int = Color.TRANSPARENT,
-            strokeWidthPx: Float = 0f
+            strokeWidthPx: Float = 0f,
+            strokeBottomColor: Int = Color.TRANSPARENT,
+            topHighlightColor: Int = Color.TRANSPARENT
         ): Bitmap {
             val w = widthPx.coerceAtLeast(4)
             val h = heightPx.coerceAtLeast(4)
@@ -166,11 +168,31 @@ class HabitAppWidgetProvider : AppWidgetProvider() {
             }
             canvas.drawRoundRect(rect, cornerRadiusPx, cornerRadiusPx, fillPaint)
 
+            if (Color.alpha(topHighlightColor) > 0) {
+                val fresnelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    style = Paint.Style.FILL
+                    shader = LinearGradient(
+                        0f, 0f, 0f, h * 0.45f,
+                        topHighlightColor, Color.TRANSPARENT,
+                        Shader.TileMode.CLAMP
+                    )
+                }
+                canvas.drawRoundRect(rect, cornerRadiusPx, cornerRadiusPx, fresnelPaint)
+            }
+
             if (strokeWidthPx > 0f && Color.alpha(strokeColor) > 0) {
                 val strokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                     style = Paint.Style.STROKE
-                    color = strokeColor
                     strokeWidth = strokeWidthPx
+                    if (Color.alpha(strokeBottomColor) > 0) {
+                        shader = LinearGradient(
+                            0f, 0f, 0f, h.toFloat(),
+                            strokeColor, strokeBottomColor,
+                            Shader.TileMode.CLAMP
+                        )
+                    } else {
+                        color = strokeColor
+                    }
                 }
                 canvas.drawRoundRect(rect, cornerRadiusPx, cornerRadiusPx, strokePaint)
             }
@@ -185,7 +207,9 @@ class HabitAppWidgetProvider : AppWidgetProvider() {
             highlightTopColor: Int,
             highlightBottomColor: Int,
             strokeColor: Int,
-            strokeWidthPx: Float
+            strokeWidthPx: Float,
+            strokeBottomColor: Int = Color.TRANSPARENT,
+            fresnelTopColor: Int = Color.TRANSPARENT
         ): Bitmap {
             val w = widthPx.coerceAtLeast(8)
             val h = heightPx.coerceAtLeast(8)
@@ -210,11 +234,31 @@ class HabitAppWidgetProvider : AppWidgetProvider() {
             }
             canvas.drawRoundRect(rect, cornerRadiusPx, cornerRadiusPx, sheenPaint)
 
+            if (Color.alpha(fresnelTopColor) > 0) {
+                val fresnelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    style = Paint.Style.FILL
+                    shader = LinearGradient(
+                        0f, 0f, 0f, h * 0.28f,
+                        fresnelTopColor, Color.TRANSPARENT,
+                        Shader.TileMode.CLAMP
+                    )
+                }
+                canvas.drawRoundRect(rect, cornerRadiusPx, cornerRadiusPx, fresnelPaint)
+            }
+
             if (strokeWidthPx > 0f && Color.alpha(strokeColor) > 0) {
                 val strokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                     style = Paint.Style.STROKE
-                    color = strokeColor
                     strokeWidth = strokeWidthPx
+                    if (Color.alpha(strokeBottomColor) > 0) {
+                        shader = LinearGradient(
+                            0f, 0f, 0f, h.toFloat(),
+                            strokeColor, strokeBottomColor,
+                            Shader.TileMode.CLAMP
+                        )
+                    } else {
+                        color = strokeColor
+                    }
                 }
                 canvas.drawRoundRect(rect, cornerRadiusPx, cornerRadiusPx, strokePaint)
             }
@@ -243,11 +287,22 @@ class HabitAppWidgetProvider : AppWidgetProvider() {
             val clamped = progressPercent.coerceIn(0, 100)
             if (clamped > 0) {
                 val fillW = (w * (clamped / 100f)).coerceAtLeast(h.toFloat()).coerceAtMost(w.toFloat())
+                val fillRect = RectF(0f, 0f, fillW, h.toFloat())
                 val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                     style = Paint.Style.FILL
                     color = fillColor
                 }
-                canvas.drawRoundRect(RectF(0f, 0f, fillW, h.toFloat()), radius, radius, fillPaint)
+                canvas.drawRoundRect(fillRect, radius, radius, fillPaint)
+
+                val highlightPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    style = Paint.Style.FILL
+                    shader = LinearGradient(
+                        0f, 0f, 0f, h * 0.65f,
+                        Color.argb(72, 255, 255, 255), Color.TRANSPARENT,
+                        Shader.TileMode.CLAMP
+                    )
+                }
+                canvas.drawRoundRect(fillRect, radius, radius, highlightPaint)
             }
             return bitmap
         }
@@ -307,7 +362,8 @@ class HabitAppWidgetProvider : AppWidgetProvider() {
             textColor: Int,
             secondaryTextColor: Int,
             isDark: Boolean,
-            accentTextColor: Int = primaryColor
+            accentTextColor: Int = primaryColor,
+            capsuleStrokeBottom: Int = Color.TRANSPARENT
         ): Bitmap {
             val w = widthPx.coerceAtLeast(140)
             val h = heightPx.coerceAtLeast(24)
@@ -326,7 +382,15 @@ class HabitAppWidgetProvider : AppWidgetProvider() {
             val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 style = Paint.Style.STROKE
                 strokeWidth = strokeW
-                color = capsuleStroke
+                if (Color.alpha(capsuleStrokeBottom) > 0) {
+                    shader = LinearGradient(
+                        0f, 0f, 0f, h.toFloat(),
+                        capsuleStroke, capsuleStrokeBottom,
+                        Shader.TileMode.CLAMP
+                    )
+                } else {
+                    color = capsuleStroke
+                }
             }
             canvas.drawRoundRect(capsuleRect, corner, corner, borderPaint)
 
@@ -460,38 +524,38 @@ class HabitAppWidgetProvider : AppWidgetProvider() {
             isBadTracker: Boolean,
             density: Float
         ) {
-            val cardStroke = ColorUtils.setAlphaComponent(palette.border, if (palette.isDark) 215 else 185)
-            val sheenTop = if (palette.isDark) Color.argb(30, 255, 255, 255) else Color.argb(85, 255, 255, 255)
-            val sheenBottom = if (palette.isDark) Color.argb(18, 0, 0, 0) else Color.argb(10, 0, 0, 0)
+            val fresnelTop = if (palette.isDark) {
+                ColorUtils.setAlphaComponent(palette.glassRimTop, 36)
+            } else {
+                ColorUtils.setAlphaComponent(Color.WHITE, 96)
+            }
             val bgBitmap = createGlassCardBitmap(
                 widthPx = (340 * density).toInt(),
                 heightPx = (240 * density).toInt(),
                 cornerRadiusPx = 22f * density,
-                fillColor = palette.card,
-                highlightTopColor = sheenTop,
-                highlightBottomColor = sheenBottom,
-                strokeColor = cardStroke,
-                strokeWidthPx = 1.4f * density
+                fillColor = palette.glassCardFill,
+                highlightTopColor = palette.glassSheenTop,
+                highlightBottomColor = palette.glassSheenBottom,
+                strokeColor = palette.glassRimTop,
+                strokeWidthPx = 1.4f * density,
+                strokeBottomColor = palette.glassRimBottom,
+                fresnelTopColor = fresnelTop
             )
 
-            val glassPillFill = if (palette.isDark) {
-                ColorUtils.setAlphaComponent(palette.background, 180)
-            } else {
-                ColorUtils.setAlphaComponent(Color.WHITE, 140)
-            }
-            val glassPillStroke = ColorUtils.setAlphaComponent(
-                if (palette.isDark) Color.WHITE else palette.border,
-                if (palette.isDark) 42 else 135
-            )
+            val glassPillFill = palette.glassPillFill
+            val glassPillStroke = palette.glassPillStroke
+            val pillTopSheen = if (palette.isDark) Color.argb(26, 255, 255, 255) else Color.argb(66, 255, 255, 255)
             val heroBitmap = createGlassCardBitmap(
                 widthPx = (316 * density).toInt(),
                 heightPx = (100 * density).toInt(),
                 cornerRadiusPx = 16f * density,
-                fillColor = glassPillFill,
-                highlightTopColor = if (palette.isDark) Color.argb(24, 255, 255, 255) else Color.argb(75, 255, 255, 255),
+                fillColor = palette.glassHeroFill,
+                highlightTopColor = palette.glassSheenTop,
                 highlightBottomColor = Color.TRANSPARENT,
-                strokeColor = glassPillStroke,
-                strokeWidthPx = 1.1f * density
+                strokeColor = palette.glassRimTop,
+                strokeWidthPx = 1.15f * density,
+                strokeBottomColor = palette.glassRimBottom,
+                fresnelTopColor = pillTopSheen
             )
             val pillBitmap = createRoundedRectBitmap(
                 widthPx = (110 * density).toInt(),
@@ -499,7 +563,9 @@ class HabitAppWidgetProvider : AppWidgetProvider() {
                 cornerRadiusPx = 12f * density,
                 fillColor = glassPillFill,
                 strokeColor = glassPillStroke,
-                strokeWidthPx = 1f * density
+                strokeWidthPx = 1f * density,
+                strokeBottomColor = palette.glassRimBottom,
+                topHighlightColor = pillTopSheen
             )
             val navBitmap = createRoundedRectBitmap(
                 widthPx = (36 * density).toInt(),
@@ -507,10 +573,12 @@ class HabitAppWidgetProvider : AppWidgetProvider() {
                 cornerRadiusPx = 10f * density,
                 fillColor = glassPillFill,
                 strokeColor = glassPillStroke,
-                strokeWidthPx = 1f * density
+                strokeWidthPx = 1f * density,
+                strokeBottomColor = palette.glassRimBottom,
+                topHighlightColor = pillTopSheen
             )
 
-            val trackColor = ColorUtils.setAlphaComponent(palette.border, if (palette.isDark) 95 else 110)
+            val trackColor = ColorUtils.setAlphaComponent(palette.border, if (palette.isDark) 95 else 115)
             val ringBitmap = createTodayRingBitmap(
                 sizePx = (36 * density).toInt(),
                 progressPercent = todayRingPercent,
@@ -522,13 +590,14 @@ class HabitAppWidgetProvider : AppWidgetProvider() {
                 widthPx = (288 * density).toInt(),
                 heightPx = (24 * density).toInt(),
                 slots = sevenDaySlots,
-                capsuleFill = ColorUtils.setAlphaComponent(palette.background, if (palette.isDark) 135 else 95),
+                capsuleFill = ColorUtils.setAlphaComponent(palette.background, if (palette.isDark) 142 else 110),
                 capsuleStroke = glassPillStroke,
                 primaryColor = palette.primary,
                 textColor = palette.textPrimary,
                 secondaryTextColor = palette.textSecondary,
                 isDark = palette.isDark,
-                accentTextColor = palette.accentOnCard
+                accentTextColor = palette.accentOnCard,
+                capsuleStrokeBottom = palette.glassRimBottom
             )
             val progressBitmap = createProgressBarBitmap(
                 widthPx = (288 * density).toInt(),
@@ -545,13 +614,13 @@ class HabitAppWidgetProvider : AppWidgetProvider() {
                     palette.textPrimary
                 )
                 isDoneState -> Triple(
-                    ColorUtils.setAlphaComponent(palette.primary, if (palette.isDark) 52 else 36),
-                    ColorUtils.setAlphaComponent(palette.primary, 155),
+                    ColorUtils.setAlphaComponent(palette.primary, if (palette.isDark) 58 else 38),
+                    ColorUtils.setAlphaComponent(palette.primary, 165),
                     palette.accentOnCard
                 )
                 else -> Triple(
                     palette.primary,
-                    Color.TRANSPARENT,
+                    ColorUtils.setAlphaComponent(Color.WHITE, if (palette.isDark) 44 else 68),
                     palette.onPrimary
                 )
             }
@@ -561,7 +630,8 @@ class HabitAppWidgetProvider : AppWidgetProvider() {
                 cornerRadiusPx = 12f * density,
                 fillColor = actionFill,
                 strokeColor = actionStroke,
-                strokeWidthPx = if (actionStroke == Color.TRANSPARENT) 0f else 1.1f * density
+                strokeWidthPx = 1.1f * density,
+                topHighlightColor = if (!isBadTracker && !isDoneState) Color.argb(46, 255, 255, 255) else pillTopSheen
             )
 
             val streakTextColor = palette.accentOnCard
@@ -626,38 +696,36 @@ class HabitAppWidgetProvider : AppWidgetProvider() {
             val rowBtnBgViews = intArrayOf(R.id.widget_row_0_btn_bg, R.id.widget_row_1_btn_bg, R.id.widget_row_2_btn_bg)
             val rowBtnViews = intArrayOf(R.id.widget_row_0_btn, R.id.widget_row_1_btn, R.id.widget_row_2_btn)
 
-            val rowFill = if (palette.isDark) {
-                ColorUtils.setAlphaComponent(palette.background, 165)
-            } else {
-                ColorUtils.setAlphaComponent(Color.WHITE, 128)
-            }
-            val rowStroke = ColorUtils.setAlphaComponent(
-                if (palette.isDark) Color.WHITE else palette.border,
-                if (palette.isDark) 36 else 120
-            )
+            val rowFill = palette.glassPillFill
+            val rowStroke = palette.glassPillStroke
+            val rowSheen = if (palette.isDark) Color.argb(20, 255, 255, 255) else Color.argb(54, 255, 255, 255)
             val rowBgBitmap = createRoundedRectBitmap(
                 widthPx = (310 * density).toInt(),
                 heightPx = (34 * density).toInt(),
                 cornerRadiusPx = 11f * density,
                 fillColor = rowFill,
                 strokeColor = rowStroke,
-                strokeWidthPx = 0.9f * density
+                strokeWidthPx = 0.95f * density,
+                strokeBottomColor = palette.glassRimBottom,
+                topHighlightColor = rowSheen
             )
             val actionBtnBitmap = createRoundedRectBitmap(
                 widthPx = (40 * density).toInt(),
                 heightPx = (26 * density).toInt(),
                 cornerRadiusPx = 9f * density,
                 fillColor = palette.primary,
-                strokeColor = Color.TRANSPARENT,
-                strokeWidthPx = 0f
+                strokeColor = ColorUtils.setAlphaComponent(Color.WHITE, if (palette.isDark) 40 else 64),
+                strokeWidthPx = 0.9f * density,
+                topHighlightColor = Color.argb(42, 255, 255, 255)
             )
             val doneBtnBitmap = createRoundedRectBitmap(
                 widthPx = (40 * density).toInt(),
                 heightPx = (26 * density).toInt(),
                 cornerRadiusPx = 9f * density,
-                fillColor = ColorUtils.setAlphaComponent(palette.primary, if (palette.isDark) 48 else 34),
-                strokeColor = ColorUtils.setAlphaComponent(palette.primary, 130),
-                strokeWidthPx = 1f * density
+                fillColor = ColorUtils.setAlphaComponent(palette.primary, if (palette.isDark) 52 else 36),
+                strokeColor = ColorUtils.setAlphaComponent(palette.primary, 145),
+                strokeWidthPx = 1f * density,
+                topHighlightColor = rowSheen
             )
             val badBtnBitmap = createRoundedRectBitmap(
                 widthPx = (40 * density).toInt(),
@@ -665,7 +733,9 @@ class HabitAppWidgetProvider : AppWidgetProvider() {
                 cornerRadiusPx = 9f * density,
                 fillColor = rowFill,
                 strokeColor = rowStroke,
-                strokeWidthPx = 1f * density
+                strokeWidthPx = 1f * density,
+                strokeBottomColor = palette.glassRimBottom,
+                topHighlightColor = rowSheen
             )
 
             for (i in 0 until 3) {

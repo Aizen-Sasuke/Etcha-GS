@@ -29,6 +29,7 @@ import com.example.ui.HabitViewModel
 import com.example.ui.ThemeStyles
 import com.example.ui.components.AnimatedNumberText
 import com.example.ui.components.LiquidGlassCard
+import com.example.ui.components.LiquidGlassDialog
 import com.example.ui.components.LiquidGlassPill
 import com.example.ui.components.LiquidGlassTier
 import com.example.ui.components.LocalEtchaPalette
@@ -535,45 +536,11 @@ fun UsageScreen(
                 var editCount by remember(entry) { mutableIntStateOf(entry.count) }
                 var editNotes by remember(entry) { mutableStateOf(entry.notes ?: "") }
 
-                AlertDialog(
+                LiquidGlassDialog(
                     onDismissRequest = { entryToEdit = null },
-                    containerColor = modalBgColor,
+                    palette = palette,
                     title = {
                         Text("Edit Log (${entry.dateString})", fontFamily = appFont, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = textColor)
-                    },
-                    text = {
-                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text("Check-in Count:", fontFamily = appFont, fontSize = 13.sp, color = textColor)
-                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    IconButton(
-                                        onClick = { if (editCount > 1) editCount-- },
-                                        modifier = Modifier.size(48.dp).clip(CircleShape).background(neutralWell)
-                                    ) {
-                                        Text("-", fontSize = 18.sp, color = textColor, fontWeight = FontWeight.Bold)
-                                    }
-                                    Text("$editCount", fontFamily = appFont, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = accentTextColor)
-                                    IconButton(
-                                        onClick = { editCount++ },
-                                        modifier = Modifier.size(48.dp).clip(CircleShape).background(neutralWell)
-                                    ) {
-                                        Text("+", fontSize = 18.sp, color = textColor, fontWeight = FontWeight.Bold)
-                                    }
-                                }
-                            }
-
-                            OutlinedTextField(
-                                value = editNotes,
-                                onValueChange = { editNotes = it },
-                                label = { Text("Reflection / Notes", fontFamily = appFont, fontSize = 12.sp) },
-                                modifier = Modifier.fillMaxWidth().height(100.dp),
-                                textStyle = androidx.compose.ui.text.TextStyle(fontFamily = appFont, fontSize = 12.sp, color = textColor)
-                            )
-                        }
                     },
                     confirmButton = {
                         Button(
@@ -589,49 +556,95 @@ fun UsageScreen(
                                 )
                                 entryToEdit = null
                             },
-                            colors = ButtonDefaults.buttonColors(containerColor = primaryColor, contentColor = onPrimaryColor)
+                            colors = ButtonDefaults.buttonColors(containerColor = primaryColor, contentColor = onPrimaryColor),
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier.heightIn(min = 48.dp)
                         ) {
                             Text("Save Changes", fontFamily = appFont, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                         }
                     },
                     dismissButton = {
-                        TextButton(onClick = { entryToEdit = null }) {
+                        TextButton(
+                            onClick = { entryToEdit = null },
+                            modifier = Modifier.heightIn(min = 48.dp)
+                        ) {
                             Text("Cancel", fontFamily = appFont, color = secondaryTextColor, fontSize = 12.sp)
                         }
                     }
-                )
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text("Check-in Count:", fontFamily = appFont, fontSize = 13.sp, color = textColor)
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            IconButton(
+                                onClick = { if (editCount > 1) editCount-- },
+                                modifier = Modifier.size(48.dp).clip(CircleShape).background(neutralWell)
+                            ) {
+                                Text("-", fontSize = 18.sp, color = textColor, fontWeight = FontWeight.Bold)
+                            }
+                            Text("$editCount", fontFamily = appFont, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = accentTextColor)
+                            IconButton(
+                                onClick = { editCount++ },
+                                modifier = Modifier.size(48.dp).clip(CircleShape).background(neutralWell)
+                            ) {
+                                Text("+", fontSize = 18.sp, color = textColor, fontWeight = FontWeight.Bold)
+                            }
+                        }
+                    }
+
+                    OutlinedTextField(
+                        value = editNotes,
+                        onValueChange = { editNotes = it },
+                        label = { Text("Reflection / Notes", fontFamily = appFont, fontSize = 12.sp) },
+                        modifier = Modifier.fillMaxWidth().height(100.dp),
+                        textStyle = androidx.compose.ui.text.TextStyle(fontFamily = appFont, fontSize = 12.sp, color = textColor),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = primaryColor,
+                            unfocusedBorderColor = borderColor,
+                            focusedTextColor = textColor,
+                            unfocusedTextColor = textColor
+                        )
+                    )
+                }
             }
 
             entryToDelete?.let { entry ->
-                AlertDialog(
+                LiquidGlassDialog(
                     onDismissRequest = { entryToDelete = null },
-                    containerColor = modalBgColor,
+                    palette = palette,
                     title = { Text("Delete Log?", fontFamily = appFont, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = textColor) },
-                    text = {
-                        Text(
-                            "Are you sure you want to delete the log for ${entry.dateString} (${entry.count} counts)?",
-                            fontFamily = appFont,
-                            fontSize = 13.sp,
-                            color = textColor
-                        )
-                    },
                     confirmButton = {
                         Button(
                             onClick = {
                                 viewModel.deleteEntry(entry)
                                 entryToDelete = null
                             },
-                            colors = ButtonDefaults.buttonColors(containerColor = dangerColor, contentColor = onDangerColor)
+                            colors = ButtonDefaults.buttonColors(containerColor = dangerColor, contentColor = onDangerColor),
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier.heightIn(min = 48.dp)
                         ) {
                             Text("Delete", fontFamily = appFont, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                         }
                     },
                     dismissButton = {
-                        TextButton(onClick = { entryToDelete = null }) {
+                        TextButton(
+                            onClick = { entryToDelete = null },
+                            modifier = Modifier.heightIn(min = 48.dp)
+                        ) {
                             Text("Cancel", fontFamily = appFont, color = secondaryTextColor, fontSize = 12.sp)
                         }
                     }
-                )
+                ) {
+                    Text(
+                        "Are you sure you want to delete the log for ${entry.dateString} (${entry.count} counts)?",
+                        fontFamily = appFont,
+                        fontSize = 13.sp,
+                        color = textColor
+                    )
+                }
             }
 
             if (showAddPastLogDialog) {
@@ -639,50 +652,10 @@ fun UsageScreen(
                 var pastCount by remember { mutableIntStateOf(1) }
                 var pastNotes by remember { mutableStateOf("") }
 
-                AlertDialog(
+                LiquidGlassDialog(
                     onDismissRequest = { showAddPastLogDialog = false },
-                    containerColor = modalBgColor,
+                    palette = palette,
                     title = { Text("Log Past Check-in", fontFamily = appFont, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = textColor) },
-                    text = {
-                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Text("Backfill a missed habit check-in with notes:", fontFamily = appFont, fontSize = 12.sp, color = secondaryTextColor)
-                            OutlinedTextField(
-                                value = selectedDateText,
-                                onValueChange = { selectedDateText = it },
-                                label = { Text("Date (YYYY-MM-DD)", fontFamily = appFont, fontSize = 12.sp) },
-                                singleLine = true,
-                                modifier = Modifier.fillMaxWidth()
-                            )
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text("Count:", fontFamily = appFont, fontSize = 13.sp, color = textColor)
-                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    IconButton(
-                                        onClick = { if (pastCount > 1) pastCount-- },
-                                        modifier = Modifier.size(48.dp).clip(CircleShape).background(neutralWell)
-                                    ) {
-                                        Text("-", fontSize = 18.sp, color = textColor, fontWeight = FontWeight.Bold)
-                                    }
-                                    Text("$pastCount", fontFamily = appFont, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = accentTextColor)
-                                    IconButton(
-                                        onClick = { pastCount++ },
-                                        modifier = Modifier.size(48.dp).clip(CircleShape).background(neutralWell)
-                                    ) {
-                                        Text("+", fontSize = 18.sp, color = textColor, fontWeight = FontWeight.Bold)
-                                    }
-                                }
-                            }
-                            OutlinedTextField(
-                                value = pastNotes,
-                                onValueChange = { pastNotes = it },
-                                label = { Text("Notes (Optional)", fontFamily = appFont, fontSize = 12.sp) },
-                                modifier = Modifier.fillMaxWidth().height(80.dp)
-                            )
-                        }
-                    },
                     confirmButton = {
                         Button(
                             onClick = {
@@ -698,17 +671,73 @@ fun UsageScreen(
                                     showAddPastLogDialog = false
                                 }
                             },
-                            colors = ButtonDefaults.buttonColors(containerColor = primaryColor, contentColor = onPrimaryColor)
+                            colors = ButtonDefaults.buttonColors(containerColor = primaryColor, contentColor = onPrimaryColor),
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier.heightIn(min = 48.dp)
                         ) {
                             Text("Add Log", fontFamily = appFont, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                         }
                     },
                     dismissButton = {
-                        TextButton(onClick = { showAddPastLogDialog = false }) {
+                        TextButton(
+                            onClick = { showAddPastLogDialog = false },
+                            modifier = Modifier.heightIn(min = 48.dp)
+                        ) {
                             Text("Cancel", fontFamily = appFont, color = secondaryTextColor, fontSize = 12.sp)
                         }
                     }
-                )
+                ) {
+                    Text("Backfill a missed habit check-in with notes:", fontFamily = appFont, fontSize = 12.sp, color = secondaryTextColor)
+                    OutlinedTextField(
+                        value = selectedDateText,
+                        onValueChange = { selectedDateText = it },
+                        label = { Text("Date (YYYY-MM-DD)", fontFamily = appFont, fontSize = 12.sp) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                        textStyle = androidx.compose.ui.text.TextStyle(fontFamily = appFont, fontSize = 13.sp, color = textColor),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = primaryColor,
+                            unfocusedBorderColor = borderColor,
+                            focusedTextColor = textColor,
+                            unfocusedTextColor = textColor
+                        )
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text("Count:", fontFamily = appFont, fontSize = 13.sp, color = textColor)
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            IconButton(
+                                onClick = { if (pastCount > 1) pastCount-- },
+                                modifier = Modifier.size(48.dp).clip(CircleShape).background(neutralWell)
+                            ) {
+                                Text("-", fontSize = 18.sp, color = textColor, fontWeight = FontWeight.Bold)
+                            }
+                            Text("$pastCount", fontFamily = appFont, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = accentTextColor)
+                            IconButton(
+                                onClick = { pastCount++ },
+                                modifier = Modifier.size(48.dp).clip(CircleShape).background(neutralWell)
+                            ) {
+                                Text("+", fontSize = 18.sp, color = textColor, fontWeight = FontWeight.Bold)
+                            }
+                        }
+                    }
+                    OutlinedTextField(
+                        value = pastNotes,
+                        onValueChange = { pastNotes = it },
+                        label = { Text("Notes (Optional)", fontFamily = appFont, fontSize = 12.sp) },
+                        modifier = Modifier.fillMaxWidth().height(80.dp),
+                        textStyle = androidx.compose.ui.text.TextStyle(fontFamily = appFont, fontSize = 12.sp, color = textColor),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = primaryColor,
+                            unfocusedBorderColor = borderColor,
+                            focusedTextColor = textColor,
+                            unfocusedTextColor = textColor
+                        )
+                    )
+                }
             }
         }
     }

@@ -126,6 +126,9 @@ fun DailyJournalModal(
                 modifier = Modifier
                     .fillMaxSize()
                     .background(Color.Black.copy(alpha = 0.65f))
+                    .statusBarsPadding()
+                    .navigationBarsPadding()
+                    .imePadding()
                     .padding(16.dp),
                 contentAlignment = Alignment.Center
             ) {
@@ -136,7 +139,8 @@ fun DailyJournalModal(
                     contentPadding = PaddingValues(20.dp),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .fillMaxHeight(0.85f)
+                        .widthIn(max = 560.dp)
+                        .fillMaxHeight(0.88f)
                         .testTag("daily_journal_modal")
                 ) {
                     Column(
@@ -173,7 +177,10 @@ fun DailyJournalModal(
                                 }
                             }
 
-                            IconButton(onClick = onDismiss) {
+                            IconButton(
+                                onClick = onDismiss,
+                                modifier = Modifier.size(48.dp)
+                            ) {
                                 Icon(Icons.Default.Close, contentDescription = "Close", tint = secondaryTextColor)
                             }
                         }
@@ -185,13 +192,14 @@ fun DailyJournalModal(
                                 .clip(RoundedCornerShape(12.dp))
                                 .background(neutralWell)
                                 .padding(4.dp),
-                            horizontalArrangement = Arrangement.SpaceEvenly
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
                             listOf("write" to "✍️ Today's Entry", "timeline" to "📖 Past Reflections").forEach { (tabKey, tabLabel) ->
                                 val isSelected = activeTab == tabKey
                                 Box(
                                     modifier = Modifier
                                         .weight(1f)
+                                        .heightIn(min = 48.dp)
                                         .clip(RoundedCornerShape(10.dp))
                                         .background(if (isSelected) primaryColor else Color.Transparent)
                                         .clickable { activeTab = tabKey }
@@ -231,10 +239,15 @@ fun DailyJournalModal(
                                         val isMoodSelected = selectedMood == emoji
                                         Column(
                                             horizontalAlignment = Alignment.CenterHorizontally,
-                                            modifier = Modifier.clickable {
-                                                selectedMood = emoji
-                                                hasUserEdited = true
-                                            }
+                                            verticalArrangement = Arrangement.Center,
+                                            modifier = Modifier
+                                                .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                                                .clip(RoundedCornerShape(12.dp))
+                                                .clickable {
+                                                    selectedMood = emoji
+                                                    hasUserEdited = true
+                                                }
+                                                .padding(2.dp)
                                         ) {
                                             Box(
                                                 modifier = Modifier
@@ -277,6 +290,7 @@ fun DailyJournalModal(
                                         Box(
                                             modifier = Modifier
                                                 .weight(1f)
+                                                .heightIn(min = 48.dp)
                                                 .clip(RoundedCornerShape(8.dp))
                                                 .background(primaryColor.copy(alpha = 0.08f))
                                                 .border(0.5.dp, primaryColor.copy(alpha = 0.25f), RoundedCornerShape(8.dp))
@@ -286,7 +300,8 @@ fun DailyJournalModal(
                                                         journalText = if (journalText.isBlank()) "$prompt\n" else "$journalText\n\n$prompt\n"
                                                     }
                                                 }
-                                                .padding(horizontal = 8.dp, vertical = 6.dp)
+                                                .padding(horizontal = 8.dp, vertical = 6.dp),
+                                            contentAlignment = Alignment.CenterStart
                                         ) {
                                             Text(
                                                 text = "💡 $prompt",

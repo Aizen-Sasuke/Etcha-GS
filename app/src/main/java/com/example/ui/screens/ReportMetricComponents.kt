@@ -45,11 +45,11 @@ fun CompactStatsCard(
     value: String,
     subtitle: String,
     modifier: Modifier = Modifier,
-    cardBgColor: Color = Color(0xFF161616),
-    borderColor: Color = Color(0xFF262626),
+    cardBgColor: Color = LocalEtchaPalette.current.cardSurface,
+    borderColor: Color = LocalEtchaPalette.current.border,
     borderStroke: BorderStroke = BorderStroke(0.5.dp, borderColor),
-    textColor: Color = Color.White,
-    secondaryTextColor: Color = Color.Gray
+    textColor: Color = LocalEtchaPalette.current.textPrimary,
+    secondaryTextColor: Color = LocalEtchaPalette.current.textSecondary
 ) {
     val palette = LocalEtchaPalette.current
     LiquidGlassCard(
@@ -106,11 +106,7 @@ fun FilterSelector(
     secondaryTextColor: Color,
     borderColor: Color,
     isLight: Boolean = false,
-    accentTextColor: Color = ThemeStyles.accentOnSurface(
-        primaryColor,
-        if (isLight) Color(0xFFF5F3EC) else Color(0xFF16181F),
-        fallbackInk = if (isLight) Color(0xFF141414) else Color.White
-    )
+    accentTextColor: Color = LocalEtchaPalette.current.accentOnSurface
 ) {
     val palette = LocalEtchaPalette.current
     Row(
@@ -127,7 +123,7 @@ fun FilterSelector(
             val isSelected = selected == id
             Box(
                 modifier = Modifier
-                    .heightIn(min = 36.dp)
+                    .heightIn(min = 48.dp)
                     .clip(RoundedCornerShape(8.dp))
                     .background(if (isSelected) primaryColor else Color.Transparent)
                     .clickable { onSelect(id) }

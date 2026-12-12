@@ -32,6 +32,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.ui.ThemeStyles
+import com.example.ui.components.LocalEtchaPalette
 
 /**
  * Returns true for shapes whose diagonal corners curve inward enough that corner-aligned badges clip.
@@ -79,11 +80,7 @@ fun BoxScope.CalendarCompletionIndicator(
     textColor: Color,
     secondaryTextColor: Color,
     appFont: FontFamily,
-    accentTextColor: Color = ThemeStyles.accentOnSurface(
-        primaryColor,
-        if (ThemeStyles.isLightColor(textColor)) Color(0xFF16181F) else Color(0xFFF5F3EC),
-        fallbackInk = textColor
-    )
+    accentTextColor: Color = LocalEtchaPalette.current.accentOnSurface
 ) {
     val isCurved = isCurvedCalendarShape(cellShapeKey)
     val isDiamond = cellShapeKey == "diamond"
@@ -334,11 +331,7 @@ fun CalendarWeekBadge(
     secondaryTextColor: Color,
     borderColor: Color,
     appFont: FontFamily,
-    accentTextColor: Color = ThemeStyles.accentOnSurface(
-        primaryColor,
-        if (ThemeStyles.isLightColor(textColor)) Color(0xFF16181F) else Color(0xFFF5F3EC),
-        fallbackInk = textColor
-    )
+    accentTextColor: Color = LocalEtchaPalette.current.accentOnSurface
 ) {
     val accentTint = accentTextColor
     when {

@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -35,7 +36,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -73,6 +73,7 @@ import com.example.ui.ResolvedThemePalette
 import com.example.ui.ThemeStyles
 import com.example.ui.components.LiquidAmbientBackdrop
 import com.example.ui.components.LiquidGlassCard
+import com.example.ui.components.LiquidGlassDialog
 import com.example.ui.components.LiquidGlassPill
 import com.example.ui.components.LiquidGlassTier
 import com.example.ui.components.LocalEtchaPalette
@@ -139,6 +140,8 @@ fun CloudBackupModal(
             }
         }
     }
+
+    BackHandler(enabled = visible) { closeAndDismiss() }
 
     Dialog(
         onDismissRequest = { closeAndDismiss() },
@@ -264,8 +267,8 @@ fun CloudBackupModal(
                                             verticalAlignment = Alignment.CenterVertically
                                         ) {
                                             Text(msg, fontFamily = appFont, fontSize = 12.sp, color = textColor, modifier = Modifier.weight(1f))
-                                            IconButton(onClick = { statusMessage = null }, modifier = Modifier.size(32.dp)) {
-                                                Text("✕", fontSize = 12.sp, color = secondaryTextColor)
+                                            IconButton(onClick = { statusMessage = null }, modifier = Modifier.size(48.dp)) {
+                                                Text("✕", fontSize = 13.sp, color = secondaryTextColor)
                                             }
                                         }
                                     }
@@ -345,7 +348,7 @@ fun CloudBackupModal(
                                                         contentPadding = PaddingValues(horizontal = 6.dp, vertical = 9.dp),
                                                         modifier = Modifier
                                                             .weight(1f)
-                                                            .heightIn(min = 38.dp)
+                                                            .heightIn(min = 48.dp)
                                                             .testTag("modal_autobackup_$key")
                                                     ) {
                                                         Text(
@@ -446,20 +449,11 @@ fun CloudBackupModal(
                     }
 
                     snapshotToRestore?.let { snap ->
-                        AlertDialog(
+                        LiquidGlassDialog(
                             onDismissRequest = { snapshotToRestore = null },
-                            containerColor = palette.modalSurface,
-                            shape = DesignTokens.CardShape,
+                            palette = palette,
                             title = {
-                                Text("Restore from Local Snapshot?", fontFamily = appFont, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = textColor)
-                            },
-                            text = {
-                                Text(
-                                    "This will restore your habits (${snap.totalTrackers} habits, ${snap.totalEntries} entries) to the state saved on ${snap.displayDate}.\n\nExisting local data will be restored.",
-                                    fontFamily = appFont,
-                                    fontSize = 13.sp,
-                                    color = textColor
-                                )
+                                Text("Restore from Local Snapshot?", fontFamily = appFont, fontWeight = FontWeight.Bold, fontSize = 17.sp, color = textColor)
                             },
                             confirmButton = {
                                 Button(
@@ -470,17 +464,28 @@ fun CloudBackupModal(
                                         }
                                     },
                                     colors = ButtonDefaults.buttonColors(containerColor = primaryColor, contentColor = onPrimaryColor),
-                                    shape = DesignTokens.ControlShape
+                                    shape = DesignTokens.ControlShape,
+                                    modifier = Modifier.heightIn(min = 48.dp)
                                 ) {
                                     Text("Confirm Restore", fontFamily = appFont, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                                 }
                             },
                             dismissButton = {
-                                TextButton(onClick = { snapshotToRestore = null }) {
+                                TextButton(
+                                    onClick = { snapshotToRestore = null },
+                                    modifier = Modifier.heightIn(min = 48.dp)
+                                ) {
                                     Text("Cancel", fontFamily = appFont, color = secondaryTextColor, fontSize = 12.sp)
                                 }
                             }
-                        )
+                        ) {
+                            Text(
+                                "This will restore your habits (${snap.totalTrackers} habits, ${snap.totalEntries} entries) to the state saved on ${snap.displayDate}.\n\nExisting local data will be restored.",
+                                fontFamily = appFont,
+                                fontSize = 13.sp,
+                                color = textColor
+                            )
+                        }
                     }
 
                     JsonBackupDialogsHost(

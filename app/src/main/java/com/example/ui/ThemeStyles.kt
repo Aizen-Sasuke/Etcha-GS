@@ -32,7 +32,15 @@ data class ResolvedThemeArgb(
     val textPrimary: Int,
     val textSecondary: Int,
     val pillBackground: Int,
-    val accentOnCard: Int = primary
+    val accentOnCard: Int = primary,
+    val glassCardFill: Int = card,
+    val glassHeroFill: Int = pillBackground,
+    val glassRimTop: Int = border,
+    val glassRimBottom: Int = border,
+    val glassSheenTop: Int = border,
+    val glassSheenBottom: Int = android.graphics.Color.TRANSPARENT,
+    val glassPillFill: Int = pillBackground,
+    val glassPillStroke: Int = border
 )
 
 @androidx.compose.runtime.Immutable
@@ -67,7 +75,11 @@ data class ResolvedThemePalette(
     val ambientEnd: Color = background,
     val ambientHighlight: Color = primary,
     val ambientTertiary: Color = primary,
-    val ambientShadow: Color = Color.Black.copy(alpha = 0.14f)
+    val ambientShadow: Color = Color.Black.copy(alpha = 0.14f),
+    val supporterGold: Color = Color(0xFFFFD700),
+    val supporterGoldOnSurface: Color = Color(0xFF9A6700),
+    val supporterGoldInk: Color = Color(0xFF1F1600),
+    val favoriteRose: Color = Color(0xFFFF4D6D)
 )
 
 object ThemeStyles {
@@ -407,31 +419,62 @@ object ThemeStyles {
         customPrimaryHex: String = "#FFFFFF",
         customBackgroundHex: String = "#111111"
     ): ResolvedThemeArgb {
-        val bg = getBackgroundColor(theme, customBackgroundHex)
-        val card = getOpaqueCardColor(theme, customBackgroundHex)
-        val primary = getPrimaryColor(theme, customPrimaryHex)
-        val border = getBorderColor(theme, customBackgroundHex)
-        val textPrimary = getTextColor(theme, customBackgroundHex)
-        val textSecondary = getSecondaryTextColor(theme, customBackgroundHex)
-        val onPrimary = contrastOn(primary)
-        val accentOnCard = accentOnSurface(primary, card, fallbackInk = textPrimary)
-        val isDark = isThemeDark(theme, customBackgroundHex)
-        val pillBg = if (isDark) {
-            card.copy(alpha = 0.95f)
+        val palette = resolvePalette(theme, customPrimaryHex, customBackgroundHex)
+        val bg = palette.background
+        val opaqueCard = getOpaqueCardColor(theme, customBackgroundHex)
+        val isDark = palette.isDark
+        val cardFill = if (isDark) {
+            lerp(opaqueCard, bg, 0.25f).copy(alpha = 0.90f)
         } else {
-            border.copy(alpha = 0.18f)
+            lerp(opaqueCard, Color.White, 0.35f).copy(alpha = 0.92f)
+        }
+        val compositedCard = cardFill.compositeOver(bg)
+        val accentOnOpaque = accentOnSurface(palette.primary, opaqueCard, fallbackInk = palette.textPrimary)
+        val accentOnCard = accentOnSurface(accentOnOpaque, compositedCard, fallbackInk = palette.textPrimary)
+        val pillFill = if (isDark) {
+            lerp(bg, palette.cardSurface, 0.45f).copy(alpha = 0.78f)
+        } else {
+            lerp(Color.White, opaqueCard, 0.28f).copy(alpha = 0.78f)
+        }
+        val heroFill = if (isDark) {
+            lerp(bg, palette.primary, 0.05f).copy(alpha = 0.74f)
+        } else {
+            lerp(Color.White, opaqueCard, 0.32f).copy(alpha = 0.78f)
+        }
+        val pillStroke = if (isDark) {
+            lerp(Color.White, palette.primary, 0.22f).copy(alpha = 0.28f)
+        } else {
+            palette.border.copy(alpha = 0.56f)
+        }
+        val sheenTop = if (isDark) {
+            lerp(Color.White, palette.primary, 0.18f).copy(alpha = 0.15f)
+        } else {
+            Color.White.copy(alpha = 0.42f)
+        }
+        val sheenBottom = if (isDark) {
+            Color.Black.copy(alpha = 0.10f)
+        } else {
+            palette.border.copy(alpha = 0.06f)
         }
         return ResolvedThemeArgb(
             isDark = isDark,
             background = bg.toArgb(),
-            card = card.toArgb(),
-            primary = primary.toArgb(),
-            onPrimary = onPrimary.toArgb(),
-            border = border.toArgb(),
-            textPrimary = textPrimary.toArgb(),
-            textSecondary = textSecondary.toArgb(),
-            pillBackground = pillBg.toArgb(),
-            accentOnCard = accentOnCard.toArgb()
+            card = opaqueCard.toArgb(),
+            primary = palette.primary.toArgb(),
+            onPrimary = palette.onPrimary.toArgb(),
+            border = palette.border.toArgb(),
+            textPrimary = palette.textPrimary.toArgb(),
+            textSecondary = palette.textSecondary.toArgb(),
+            pillBackground = pillFill.toArgb(),
+            accentOnCard = accentOnCard.toArgb(),
+            glassCardFill = cardFill.toArgb(),
+            glassHeroFill = heroFill.toArgb(),
+            glassRimTop = palette.specularTopEdge.toArgb(),
+            glassRimBottom = palette.specularBottomEdge.toArgb(),
+            glassSheenTop = sheenTop.toArgb(),
+            glassSheenBottom = sheenBottom.toArgb(),
+            glassPillFill = pillFill.toArgb(),
+            glassPillStroke = pillStroke.toArgb()
         )
     }
 

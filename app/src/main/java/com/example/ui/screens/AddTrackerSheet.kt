@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import com.example.ui.HabitViewModel
 import com.example.ui.ThemeStyles
+import com.example.ui.components.LiquidGlassBottomSheet
 import com.example.ui.components.LiquidGlassCard
 import com.example.ui.components.LiquidGlassTier
 import com.example.ui.components.LocalEtchaPalette
@@ -75,9 +76,9 @@ fun AddTrackerSheet(
     var newReminderTime by remember { mutableStateOf("21:00") }
     var newFocusMinutes by remember { mutableIntStateOf(25) }
 
-    ModalBottomSheet(
+    LiquidGlassBottomSheet(
         onDismissRequest = onDismiss,
-        containerColor = cardBgColor
+        palette = palette
     ) {
         Column(
             modifier = Modifier

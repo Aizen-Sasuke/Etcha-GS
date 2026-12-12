@@ -27,9 +27,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Snackbar
@@ -74,6 +74,7 @@ import com.example.ui.TrackerConfig
 import com.example.ui.VacationPauseHelper
 import com.example.ui.VacationPauseState
 import com.example.ui.components.ConfettiCelebration
+import com.example.ui.components.LiquidGlassDialog
 import com.example.ui.components.LiquidGlassFab
 import com.example.ui.components.LiquidGlassTier
 import com.example.ui.components.LocalEtchaPalette
@@ -942,10 +943,9 @@ private fun HomeScreenDialogsHost(
         val activeFreezeDate by viewModel.streakFreezeDate.collectAsStateWithLifecycle()
         val isAlreadyFrozenToday = activeFreezeDate == today.toString()
 
-        AlertDialog(
+        LiquidGlassDialog(
             onDismissRequest = { dialogState.showFreezeDialog = false },
-            containerColor = themeConfig.modalBgColor,
-            shape = RoundedCornerShape(24.dp),
+            palette = themeConfig.palette,
             title = {
                 Text(
                     text = if (isAlreadyFrozenToday) "🧊 Streak Freeze Active" else "🛡️ Streak Freeze & Vault",
@@ -953,27 +953,6 @@ private fun HomeScreenDialogsHost(
                     fontWeight = FontWeight.Bold,
                     color = themeConfig.textColor
                 )
-            },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(
-                        text = when {
-                            isAlreadyFrozenToday -> "Today (${today}) is protected by a Streak Freeze. Your active habit streaks won't break if you miss a check-in today."
-                            activeTracker.type != "good" -> "Streak Freezes protect Good habits. Switch to a Good habit or open the Supporter Vault to manage your Freeze reserve."
-                            else -> "Taking a planned break? Activate a Streak Freeze to keep your streak intact today."
-                        },
-                        fontFamily = themeConfig.appFont,
-                        color = themeConfig.secondaryTextColor
-                    )
-                    if (isSupporter) {
-                        Text(
-                            text = "Vault Reserve: $vaultFreezes freezes available",
-                            fontFamily = themeConfig.appFont,
-                            fontWeight = FontWeight.SemiBold,
-                            color = themeConfig.accentTextColor
-                        )
-                    }
-                }
             },
             confirmButton = {
                 if (!isAlreadyFrozenToday && activeTracker.type == "good") {
@@ -989,7 +968,9 @@ private fun HomeScreenDialogsHost(
                         colors = ButtonDefaults.buttonColors(
                             containerColor = themeConfig.primaryColor,
                             contentColor = themeConfig.onPrimaryColor
-                        )
+                        ),
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.heightIn(min = 48.dp)
                     ) {
                         Text(
                             text = if (isSupporter && vaultFreezes > 0) "Use Vault Freeze" else "Freeze Today",
@@ -998,10 +979,13 @@ private fun HomeScreenDialogsHost(
                         )
                     }
                 } else {
-                    TextButton(onClick = {
-                        dialogState.showFreezeDialog = false
-                        dialogState.showDonateDialog = true
-                    }) {
+                    TextButton(
+                        onClick = {
+                            dialogState.showFreezeDialog = false
+                            dialogState.showDonateDialog = true
+                        },
+                        modifier = Modifier.heightIn(min = 48.dp)
+                    ) {
                         Text(
                             text = "Open Vault",
                             fontFamily = themeConfig.appFont,
@@ -1012,10 +996,31 @@ private fun HomeScreenDialogsHost(
                 }
             },
             dismissButton = {
-                TextButton(onClick = { dialogState.showFreezeDialog = false }) {
+                TextButton(
+                    onClick = { dialogState.showFreezeDialog = false },
+                    modifier = Modifier.heightIn(min = 48.dp)
+                ) {
                     Text("Close", fontFamily = themeConfig.appFont, color = themeConfig.secondaryTextColor)
                 }
             }
-        )
+        ) {
+            Text(
+                text = when {
+                    isAlreadyFrozenToday -> "Today (${today}) is protected by a Streak Freeze. Your active habit streaks won't break if you miss a check-in today."
+                    activeTracker.type != "good" -> "Streak Freezes protect Good habits. Switch to a Good habit or open the Supporter Vault to manage your Freeze reserve."
+                    else -> "Taking a planned break? Activate a Streak Freeze to keep your streak intact today."
+                },
+                fontFamily = themeConfig.appFont,
+                color = themeConfig.secondaryTextColor
+            )
+            if (isSupporter) {
+                Text(
+                    text = "Vault Reserve: $vaultFreezes freezes available",
+                    fontFamily = themeConfig.appFont,
+                    fontWeight = FontWeight.SemiBold,
+                    color = themeConfig.accentTextColor
+                )
+            }
+        }
     }
 }

@@ -27,12 +27,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
 import androidx.core.graphics.toColorInt
 import com.example.ui.ResolvedThemePalette
 import com.example.ui.ThemeStyles
-import com.example.ui.components.LiquidGlassCard
-import com.example.ui.components.LiquidGlassTier
+import com.example.ui.components.LiquidGlassDialog
 import com.example.ui.components.recessedWell
 import java.util.Locale
 
@@ -47,103 +45,99 @@ fun GlobalReminderTimeDialog(
     var hourIn by remember(initialTime) { mutableIntStateOf(initialTime.substringBefore(":").toIntOrNull() ?: 20) }
     var minIn by remember(initialTime) { mutableIntStateOf(initialTime.substringAfter(":").toIntOrNull() ?: 0) }
 
-    Dialog(onDismissRequest = onDismiss) {
-        LiquidGlassCard(
-            palette = palette,
-            tier = LiquidGlassTier.MODAL,
-            shape = RoundedCornerShape(22.dp),
-            contentPadding = PaddingValues(20.dp),
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp)
-        ) {
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalAlignment = Alignment.CenterHorizontally
+    LiquidGlassDialog(
+        onDismissRequest = onDismiss,
+        palette = palette,
+        title = {
+            Text(
+                text = "Set Reminder Time",
+                fontFamily = appFont,
+                fontSize = 19.sp,
+                fontWeight = FontWeight.Bold,
+                color = palette.textPrimary
+            )
+        },
+        dismissButton = {
+            TextButton(
+                onClick = onDismiss,
+                modifier = Modifier.heightIn(min = 48.dp)
             ) {
-                Text(
-                    text = "Set Reminder Time",
-                    fontFamily = appFont,
-                    fontSize = 20.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = palette.textPrimary
-                )
-                Spacer(modifier = Modifier.height(16.dp))
-
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.Center,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(text = "Hour (0-23)", fontSize = 10.sp, color = palette.textSecondary, fontFamily = appFont)
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            IconButton(onClick = { hourIn = (hourIn - 1 + 24) % 24 }) {
-                                Icon(Icons.Default.KeyboardArrowDown, "Dec Hour", tint = palette.textSecondary)
-                            }
-                            Text(
-                                text = String.format(Locale.US, "%02d", hourIn),
-                                fontSize = 28.sp,
-                                color = palette.textPrimary,
-                                fontWeight = FontWeight.Bold,
-                                fontFamily = appFont
-                            )
-                            IconButton(onClick = { hourIn = (hourIn + 1) % 24 }) {
-                                Icon(Icons.Default.KeyboardArrowUp, "Inc Hour", tint = palette.textSecondary)
-                            }
-                        }
+                Text(text = "Cancel", color = palette.textSecondary, fontFamily = appFont, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = {
+                    val formatted = String.format(Locale.US, "%02d:%02d", hourIn, minIn)
+                    onSave(formatted)
+                },
+                colors = ButtonDefaults.buttonColors(containerColor = palette.primary, contentColor = palette.onPrimary),
+                shape = RoundedCornerShape(10.dp),
+                modifier = Modifier.heightIn(min = 48.dp)
+            ) {
+                Text(text = "Save", fontWeight = FontWeight.Bold, fontFamily = appFont, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(text = "Hour (0-23)", fontSize = 10.sp, color = palette.textSecondary, fontFamily = appFont)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(
+                        onClick = { hourIn = (hourIn - 1 + 24) % 24 },
+                        modifier = Modifier.size(48.dp)
+                    ) {
+                        Icon(Icons.Default.KeyboardArrowDown, "Dec Hour", tint = palette.textSecondary)
                     }
-
                     Text(
-                        text = ":",
-                        color = palette.textPrimary,
-                        fontFamily = appFont,
+                        text = String.format(Locale.US, "%02d", hourIn),
                         fontSize = 28.sp,
-                        modifier = Modifier.padding(horizontal = 12.dp)
+                        color = palette.textPrimary,
+                        fontWeight = FontWeight.Bold,
+                        fontFamily = appFont
                     )
-
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(text = "Minute (0-59)", fontSize = 10.sp, color = palette.textSecondary, fontFamily = appFont)
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            IconButton(onClick = { minIn = (minIn - 5 + 60) % 60 }) {
-                                Icon(Icons.Default.KeyboardArrowDown, "Dec Min", tint = palette.textSecondary)
-                            }
-                            Text(
-                                text = String.format(Locale.US, "%02d", minIn),
-                                fontSize = 28.sp,
-                                color = palette.textPrimary,
-                                fontFamily = appFont,
-                                fontWeight = FontWeight.Bold
-                            )
-                            IconButton(onClick = { minIn = (minIn + 5) % 60 }) {
-                                Icon(Icons.Default.KeyboardArrowUp, "Inc Min", tint = palette.textSecondary)
-                            }
-                        }
+                    IconButton(
+                        onClick = { hourIn = (hourIn + 1) % 24 },
+                        modifier = Modifier.size(48.dp)
+                    ) {
+                        Icon(Icons.Default.KeyboardArrowUp, "Inc Hour", tint = palette.textSecondary)
                     }
                 }
+            }
 
-                Spacer(modifier = Modifier.height(18.dp))
+            Text(
+                text = ":",
+                color = palette.textPrimary,
+                fontFamily = appFont,
+                fontSize = 28.sp,
+                modifier = Modifier.padding(horizontal = 12.dp)
+            )
 
-                Row(
-                    modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Max),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    TextButton(
-                        onClick = onDismiss,
-                        modifier = Modifier.weight(1f).fillMaxHeight().heightIn(min = 48.dp)
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(text = "Minute (0-59)", fontSize = 10.sp, color = palette.textSecondary, fontFamily = appFont)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(
+                        onClick = { minIn = (minIn - 5 + 60) % 60 },
+                        modifier = Modifier.size(48.dp)
                     ) {
-                        Text(text = "Cancel", color = palette.textSecondary, fontFamily = appFont, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Icon(Icons.Default.KeyboardArrowDown, "Dec Min", tint = palette.textSecondary)
                     }
-                    Button(
-                        onClick = {
-                            val formatted = String.format(Locale.US, "%02d:%02d", hourIn, minIn)
-                            onSave(formatted)
-                        },
-                        colors = ButtonDefaults.buttonColors(containerColor = palette.primary, contentColor = palette.onPrimary),
-                        shape = RoundedCornerShape(10.dp),
-                        modifier = Modifier.weight(1f).fillMaxHeight().heightIn(min = 48.dp)
+                    Text(
+                        text = String.format(Locale.US, "%02d", minIn),
+                        fontSize = 28.sp,
+                        color = palette.textPrimary,
+                        fontFamily = appFont,
+                        fontWeight = FontWeight.Bold
+                    )
+                    IconButton(
+                        onClick = { minIn = (minIn + 5) % 60 },
+                        modifier = Modifier.size(48.dp)
                     ) {
-                        Text(text = "Save", fontWeight = FontWeight.Bold, fontFamily = appFont, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Icon(Icons.Default.KeyboardArrowUp, "Inc Min", tint = palette.textSecondary)
                     }
                 }
             }

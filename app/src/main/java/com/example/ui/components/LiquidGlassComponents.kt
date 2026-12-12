@@ -8,6 +8,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -25,18 +26,26 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SheetState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -58,6 +67,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -70,6 +80,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import com.example.ui.ResolvedThemePalette
 import com.example.ui.ThemeStyles
 
@@ -648,6 +660,148 @@ fun LiquidGlassFab(
             tint = palette.onPrimary,
             modifier = Modifier.size(26.dp)
         )
+    }
+}
+
+@Composable
+fun LiquidGlassDialog(
+    onDismissRequest: () -> Unit,
+    palette: ResolvedThemePalette = LocalEtchaPalette.current,
+    modifier: Modifier = Modifier,
+    title: (@Composable () -> Unit)? = null,
+    confirmButton: (@Composable () -> Unit)? = null,
+    dismissButton: (@Composable () -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    Dialog(
+        onDismissRequest = onDismissRequest,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        CompositionLocalProvider(LocalEtchaPalette provides palette) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color.Black.copy(alpha = if (palette.isDark) 0.62f else 0.44f))
+                    .statusBarsPadding()
+                    .navigationBarsPadding()
+                    .imePadding()
+                    .pointerInput(onDismissRequest) {
+                        detectTapGestures { onDismissRequest() }
+                    }
+                    .padding(horizontal = 20.dp, vertical = 16.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                val dialogShape = RoundedCornerShape(24.dp)
+                LiquidGlassCard(
+                    palette = palette,
+                    tier = LiquidGlassTier.MODAL,
+                    overrideFill = lerp(palette.modalSurface, palette.elevatedGlassSurface, 0.35f),
+                    shape = dialogShape,
+                    contentPadding = PaddingValues(20.dp),
+                    modifier = modifier
+                        .fillMaxWidth()
+                        .widthIn(max = 520.dp)
+                        .shadow(
+                            elevation = 18.dp,
+                            shape = dialogShape,
+                            ambientColor = palette.ambientShadow,
+                            spotColor = palette.ambientShadow
+                        )
+                        .pointerInput(Unit) {
+                            detectTapGestures { }
+                        }
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(14.dp)
+                    ) {
+                        if (title != null) {
+                            title()
+                        }
+                        content()
+                        if (dismissButton != null || confirmButton != null) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                dismissButton?.invoke()
+                                confirmButton?.invoke()
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun LiquidGlassBottomSheet(
+    onDismissRequest: () -> Unit,
+    modifier: Modifier = Modifier,
+    sheetState: SheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+    palette: ResolvedThemePalette = LocalEtchaPalette.current,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    val sheetShape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
+    val sheetBg = lerp(palette.modalSurface, palette.elevatedGlassSurface, 0.48f)
+    ModalBottomSheet(
+        onDismissRequest = onDismissRequest,
+        sheetState = sheetState,
+        shape = sheetShape,
+        containerColor = sheetBg,
+        scrimColor = Color.Black.copy(alpha = if (palette.isDark) 0.58f else 0.40f),
+        contentWindowInsets = { WindowInsets(0) },
+        dragHandle = {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .drawWithCache {
+                        val topSheen = Brush.verticalGradient(
+                            0f to palette.specularTopEdge.copy(alpha = if (palette.isDark) 0.30f else 0.52f),
+                            0.45f to palette.specularTopEdge.copy(alpha = if (palette.isDark) 0.08f else 0.14f),
+                            1f to Color.Transparent
+                        )
+                        val strokePx = 1.dp.toPx()
+                        onDrawBehind {
+                            drawRect(brush = topSheen)
+                            drawLine(
+                                color = palette.specularTopEdge,
+                                start = Offset(0f, strokePx / 2f),
+                                end = Offset(size.width, strokePx / 2f),
+                                strokeWidth = strokePx
+                            )
+                        }
+                    }
+                    .padding(top = 12.dp, bottom = 8.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(width = 40.dp, height = 4.dp)
+                        .clip(CircleShape)
+                        .background(
+                            lerp(palette.textSecondary, Color.White, if (palette.isDark) 0.18f else 0.35f)
+                                .copy(alpha = 0.48f)
+                        )
+                )
+            }
+        },
+        modifier = modifier
+    ) {
+        CompositionLocalProvider(LocalEtchaPalette provides palette) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .imePadding(),
+                content = content
+            )
+        }
     }
 }
 

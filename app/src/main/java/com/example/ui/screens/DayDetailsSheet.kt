@@ -21,11 +21,12 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
 import com.example.data.HabitEntry
 import com.example.ui.ThemeStyles
 import com.example.ui.TrackerConfig
+import com.example.ui.components.LiquidGlassBottomSheet
 import com.example.ui.components.LiquidGlassCard
+import com.example.ui.components.LiquidGlassDialog
 import com.example.ui.components.LiquidGlassTier
 import com.example.ui.components.LocalEtchaPalette
 import java.time.Instant
@@ -62,84 +63,79 @@ fun MonthPickerDialog(
     val onPrimaryColor = palette.onPrimary
     val wellColor = palette.neutralWell
 
-    Dialog(onDismissRequest = onDismiss) {
-        LiquidGlassCard(
-            palette = palette,
-            tier = LiquidGlassTier.MODAL,
-            overrideFill = cardBgColor,
-            shape = RoundedCornerShape(22.dp),
-            contentPadding = PaddingValues(20.dp),
+    LiquidGlassDialog(
+        onDismissRequest = onDismiss,
+        palette = palette,
+        title = {
+            Text(
+                text = "Select Month",
+                fontFamily = appFont,
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Bold,
+                color = textColor
+            )
+        },
+        dismissButton = {
+            TextButton(
+                onClick = onDismiss,
+                modifier = Modifier.heightIn(min = 48.dp)
+            ) {
+                Text(text = "Close", color = secondaryTextColor, fontFamily = appFont)
+            }
+        }
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            IconButton(
+                onClick = { displayedYearMonth = displayedYearMonth.minusYears(1) },
+                modifier = Modifier.size(48.dp)
+            ) {
+                Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = "Prev Year", tint = secondaryTextColor)
+            }
+            Text(
+                fontFamily = appFont,
+                text = "${displayedYearMonth.year}",
+                fontSize = 18.sp,
+                fontWeight = FontWeight.Bold,
+                color = textColor
+            )
+            IconButton(
+                onClick = { displayedYearMonth = displayedYearMonth.plusYears(1) },
+                modifier = Modifier.size(48.dp)
+            ) {
+                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = "Next Year", tint = secondaryTextColor)
+            }
+        }
+
+        LazyVerticalGrid(
+            columns = GridCells.Fixed(3),
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp)
+                .height(192.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Text(
-                    text = "Select Month",
-                    fontFamily = appFont,
-                    fontSize = 22.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = textColor,
-                    modifier = Modifier.padding(bottom = 16.dp)
-                )
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+            items(12) { mIndex ->
+                val monthValue = mIndex + 1
+                val isSelected = displayedYearMonth.monthValue == monthValue
+                Button(
+                    onClick = {
+                        val selectedYM = YearMonth.of(displayedYearMonth.year, monthValue)
+                        onYearMonthSelected(selectedYM)
+                        onDismiss()
+                    },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = if (isSelected) primaryColor else wellColor,
+                        contentColor = if (isSelected) onPrimaryColor else textColor
+                    ),
+                    shape = RoundedCornerShape(10.dp),
+                    contentPadding = PaddingValues(0.dp),
+                    modifier = Modifier.heightIn(min = 48.dp)
                 ) {
-                    IconButton(onClick = { displayedYearMonth = displayedYearMonth.minusYears(1) }) {
-                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = "Prev Year", tint = secondaryTextColor)
-                    }
-                    Text(
-                        fontFamily = appFont,
-                        text = "${displayedYearMonth.year}",
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = textColor
-                    )
-                    IconButton(onClick = { displayedYearMonth = displayedYearMonth.plusYears(1) }) {
-                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = "Next Year", tint = secondaryTextColor)
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(12.dp))
-
-                LazyVerticalGrid(
-                    columns = GridCells.Fixed(3),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(180.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    items(12) { mIndex ->
-                        val monthValue = mIndex + 1
-                        val isSelected = displayedYearMonth.monthValue == monthValue
-                        Button(
-                            onClick = {
-                                val selectedYM = YearMonth.of(displayedYearMonth.year, monthValue)
-                                onYearMonthSelected(selectedYM)
-                                onDismiss()
-                            },
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = if (isSelected) primaryColor else wellColor,
-                                contentColor = if (isSelected) onPrimaryColor else textColor
-                            ),
-                            shape = RoundedCornerShape(10.dp),
-                            contentPadding = PaddingValues(0.dp)
-                        ) {
-                            Text(fontFamily = appFont, text = MONTH_NAMES_SHORT[mIndex], fontSize = 13.sp)
-                        }
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(8.dp))
-                TextButton(onClick = onDismiss) {
-                    Text(text = "Close", color = secondaryTextColor, fontFamily = appFont)
+                    Text(fontFamily = appFont, text = MONTH_NAMES_SHORT[mIndex], fontSize = 13.sp)
                 }
             }
         }
@@ -167,87 +163,73 @@ fun QuickAddDialog(
     val onPrimaryColor = palette.onPrimary
     val wellColor = palette.neutralWell
 
-    Dialog(onDismissRequest = onDismiss) {
-        LiquidGlassCard(
-            palette = palette,
-            tier = LiquidGlassTier.MODAL,
-            overrideFill = cardBgColor,
-            shape = RoundedCornerShape(22.dp),
-            contentPadding = PaddingValues(20.dp),
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp)
-        ) {
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalAlignment = Alignment.CenterHorizontally
+    LiquidGlassDialog(
+        onDismissRequest = onDismiss,
+        palette = palette,
+        title = {
+            Text(
+                text = "Log Habit for Today",
+                fontFamily = appFont,
+                fontSize = 18.sp,
+                fontWeight = FontWeight.Bold,
+                color = textColor
+            )
+        },
+        dismissButton = {
+            TextButton(
+                onClick = onDismiss,
+                modifier = Modifier.heightIn(min = 48.dp)
             ) {
-                Text(
-                    text = "Log Habit for Today",
-                    fontFamily = appFont,
-                    fontSize = 20.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = textColor
-                )
-                Spacer(modifier = Modifier.height(6.dp))
-                Text(
-                    fontFamily = appFont,
-                    text = "Log that you avoided or completed your habit on standard schedule: ${today.format(DAY_QUICK_ADD_FMT)}",
-                    fontSize = 12.sp,
-                    color = secondaryTextColor,
-                    textAlign = TextAlign.Center
-                )
-                Spacer(modifier = Modifier.height(16.dp))
-
-                TextField(
-                    value = quickNote,
-                    onValueChange = { quickNote = it },
-                    placeholder = {
-                        Text(
-                            fontFamily = appFont,
-                            text = "Add a quick note...",
-                            fontSize = 13.sp,
-                            color = secondaryTextColor.copy(alpha = 0.55f)
-                        )
-                    },
-                    colors = TextFieldDefaults.colors(
-                        focusedContainerColor = wellColor,
-                        unfocusedContainerColor = wellColor,
-                        disabledContainerColor = wellColor,
-                        cursorColor = textColor,
-                        focusedIndicatorColor = Color.Transparent,
-                        unfocusedIndicatorColor = Color.Transparent
-                    ),
-                    textStyle = TextStyle(color = textColor, fontSize = 14.sp),
-                    shape = RoundedCornerShape(10.dp),
-                    modifier = Modifier.fillMaxWidth()
-                )
-
-                Spacer(modifier = Modifier.height(18.dp))
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceEvenly
-                ) {
-                    TextButton(onClick = onDismiss) {
-                        Text(fontFamily = appFont, text = "Cancel", color = secondaryTextColor)
-                    }
-                    Button(
-                        onClick = {
-                            onConfirm(if (quickNote.isEmpty()) null else quickNote)
-                            onDismiss()
-                        },
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = primaryColor,
-                            contentColor = onPrimaryColor
-                        ),
-                        shape = RoundedCornerShape(10.dp)
-                    ) {
-                        Text(fontFamily = appFont, text = "Confirm Habit Log", fontWeight = FontWeight.Bold)
-                    }
-                }
+                Text(fontFamily = appFont, text = "Cancel", color = secondaryTextColor)
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = {
+                    onConfirm(if (quickNote.isEmpty()) null else quickNote)
+                    onDismiss()
+                },
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = primaryColor,
+                    contentColor = onPrimaryColor
+                ),
+                shape = RoundedCornerShape(10.dp),
+                modifier = Modifier.heightIn(min = 48.dp)
+            ) {
+                Text(fontFamily = appFont, text = "Confirm Habit Log", fontWeight = FontWeight.Bold)
             }
         }
+    ) {
+        Text(
+            fontFamily = appFont,
+            text = "Log that you avoided or completed your habit on standard schedule: ${today.format(DAY_QUICK_ADD_FMT)}",
+            fontSize = 12.sp,
+            color = secondaryTextColor
+        )
+
+        TextField(
+            value = quickNote,
+            onValueChange = { quickNote = it },
+            placeholder = {
+                Text(
+                    fontFamily = appFont,
+                    text = "Add a quick note...",
+                    fontSize = 13.sp,
+                    color = secondaryTextColor.copy(alpha = 0.55f)
+                )
+            },
+            colors = TextFieldDefaults.colors(
+                focusedContainerColor = wellColor,
+                unfocusedContainerColor = wellColor,
+                disabledContainerColor = wellColor,
+                cursorColor = textColor,
+                focusedIndicatorColor = Color.Transparent,
+                unfocusedIndicatorColor = Color.Transparent
+            ),
+            textStyle = TextStyle(color = textColor, fontSize = 14.sp),
+            shape = RoundedCornerShape(10.dp),
+            modifier = Modifier.fillMaxWidth()
+        )
     }
 }
 
@@ -282,9 +264,9 @@ fun DayDetailsBottomSheet(
     val isLight = ThemeStyles.isLightColor(cardBgColor.copy(alpha = 1f))
     val dangerColor = ThemeStyles.semanticDangerColor(isLight)
 
-    ModalBottomSheet(
+    LiquidGlassBottomSheet(
         onDismissRequest = onDismiss,
-        containerColor = cardBgColor
+        palette = palette
     ) {
         Column(
             modifier = Modifier
@@ -382,13 +364,13 @@ fun DayDetailsBottomSheet(
                                             onDismiss()
                                         }
                                     },
-                                    modifier = Modifier.size(32.dp)
+                                    modifier = Modifier.size(48.dp)
                                 ) {
                                     Icon(
                                         imageVector = Icons.Default.Delete,
                                         contentDescription = "Delete entry",
                                         tint = dangerColor,
-                                        modifier = Modifier.size(16.dp)
+                                        modifier = Modifier.size(18.dp)
                                     )
                                 }
                             }
@@ -419,7 +401,7 @@ fun DayDetailsBottomSheet(
                     },
                     border = BorderStroke(1.dp, accentTextColor.copy(alpha = 0.55f)),
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = accentTextColor),
-                    modifier = Modifier.weight(1f).fillMaxHeight().heightIn(min = 44.dp),
+                    modifier = Modifier.weight(1f).fillMaxHeight().heightIn(min = 48.dp),
                     contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
                     shape = RoundedCornerShape(10.dp)
                 ) {
@@ -441,7 +423,7 @@ fun DayDetailsBottomSheet(
                         },
                         border = BorderStroke(1.dp, dangerColor.copy(alpha = 0.6f)),
                         colors = ButtonDefaults.outlinedButtonColors(contentColor = dangerColor),
-                        modifier = Modifier.weight(1f).fillMaxHeight().heightIn(min = 44.dp),
+                        modifier = Modifier.weight(1f).fillMaxHeight().heightIn(min = 48.dp),
                         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
                         shape = RoundedCornerShape(10.dp)
                     ) {
@@ -464,7 +446,7 @@ fun DayDetailsBottomSheet(
                         containerColor = primaryColor,
                         contentColor = onPrimaryColor
                     ),
-                    modifier = Modifier.weight(1f).fillMaxHeight().heightIn(min = 44.dp),
+                    modifier = Modifier.weight(1f).fillMaxHeight().heightIn(min = 48.dp),
                     contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
                     shape = RoundedCornerShape(10.dp)
                 ) {

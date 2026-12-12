@@ -185,6 +185,14 @@ internal object LiquidThemeResolver {
         val opaqueDockSurface = dockSurface.compositeOver(background)
         val dockAccent = ThemeStyles.accentOnSurface(primary, opaqueDockSurface, fallbackInk = textPrimary)
         val dockSelectedFill = primary.copy(alpha = if (isDark) 0.25f else 0.18f)
+        val supporterGold = if (isDark) Color(0xFFFFD700) else Color(0xFFE6AF00)
+        val supporterGoldOnSurface = ThemeStyles.accentOnSurface(
+            accent = if (isDark) Color(0xFFFFD700) else Color(0xFF9A5B00),
+            surface = modalSurface,
+            fallbackInk = textPrimary
+        )
+        val supporterGoldInk = ThemeStyles.contrastOn(supporterGold)
+        val favoriteRose = Color(0xFFFF4D6D)
 
         return ResolvedThemePalette(
             isDark = isDark,
@@ -217,7 +225,11 @@ internal object LiquidThemeResolver {
             ambientEnd = ambientEnd,
             ambientHighlight = ambientHighlight,
             ambientTertiary = ambientTertiary,
-            ambientShadow = ambientShadow
+            ambientShadow = ambientShadow,
+            supporterGold = supporterGold,
+            supporterGoldOnSurface = supporterGoldOnSurface,
+            supporterGoldInk = supporterGoldInk,
+            favoriteRose = favoriteRose
         )
     }
 }

@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
@@ -84,6 +85,8 @@ fun FontPickerModal(
             }
         }
     }
+
+    BackHandler(enabled = visible) { closeAndDismiss() }
 
     CompositionLocalProvider(LocalEtchaPalette provides palette) {
         Dialog(

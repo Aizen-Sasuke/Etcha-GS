@@ -24,7 +24,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -40,6 +39,7 @@ import androidx.compose.ui.unit.sp
 import com.example.ui.TodayHabitItem
 import com.example.ui.TodayHabitStatus
 import com.example.ui.TrackerConfig
+import com.example.ui.components.LiquidGlassBottomSheet
 import com.example.ui.components.LiquidGlassCard
 import com.example.ui.components.LiquidGlassTier
 import com.example.ui.components.LocalEtchaPalette
@@ -66,10 +66,9 @@ fun TodayHabitDetailSheet(
     val dangerColor = themeConfig.dangerColor
     val isBad = tracker.type == "bad"
 
-    ModalBottomSheet(
+    LiquidGlassBottomSheet(
         onDismissRequest = onDismiss,
-        containerColor = palette.modalSurface,
-        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
+        palette = palette
     ) {
         Column(
             modifier = Modifier

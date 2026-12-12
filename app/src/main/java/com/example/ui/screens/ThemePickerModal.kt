@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -45,6 +46,7 @@ import com.example.ui.ThemeData
 import com.example.ui.ThemeStyles
 import com.example.ui.components.LiquidAmbientBackdrop
 import com.example.ui.components.LiquidGlassCard
+import com.example.ui.components.LiquidGlassDialog
 import com.example.ui.components.LiquidGlassTier
 import com.example.ui.components.LocalEtchaPalette
 import com.example.ui.components.LocalReducedMotion
@@ -127,6 +129,8 @@ fun ThemePickerModal(
         }
     }
 
+    BackHandler(enabled = visible) { closeAndDismiss() }
+
     CompositionLocalProvider(LocalEtchaPalette provides palette) {
         Dialog(
             onDismissRequest = { closeAndDismiss() },
@@ -155,7 +159,7 @@ fun ThemePickerModal(
                     animateMotion = ambientMotionEnabled && !reducedMotion,
                     modifier = Modifier.fillMaxSize()
                 ) {
-                    Column(modifier = Modifier.fillMaxSize()) {
+                    Column(modifier = Modifier.fillMaxSize().imePadding()) {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -198,21 +202,28 @@ fun ThemePickerModal(
                             }
                             Box(
                                 modifier = Modifier
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .background(if (ambientMotionEnabled) primaryColor.copy(alpha = 0.2f) else cardBgColor)
-                                    .border(0.8.dp, if (ambientMotionEnabled) primaryColor else borderColor, RoundedCornerShape(10.dp))
+                                    .heightIn(min = 48.dp)
+                                    .clip(RoundedCornerShape(12.dp))
                                     .clickable { viewModel.setAmbientMotionEnabled(!ambientMotionEnabled) }
-                                    .padding(horizontal = 8.dp, vertical = 6.dp)
                                     .testTag("theme_studio_motion_toggle"),
                                 contentAlignment = Alignment.Center
                             ) {
-                                Text(
-                                    text = if (ambientMotionEnabled) "✨ Motion On" else "Motion Off",
-                                    fontFamily = appFont,
-                                    fontSize = 10.5.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = if (ambientMotionEnabled) accentTextColor else secondaryTextColor
-                                )
+                                Box(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .background(if (ambientMotionEnabled) primaryColor.copy(alpha = 0.2f) else cardBgColor)
+                                        .border(0.8.dp, if (ambientMotionEnabled) primaryColor else borderColor, RoundedCornerShape(10.dp))
+                                        .padding(horizontal = 8.dp, vertical = 6.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = if (ambientMotionEnabled) "✨ Motion On" else "Motion Off",
+                                        fontFamily = appFont,
+                                        fontSize = 10.5.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = if (ambientMotionEnabled) accentTextColor else secondaryTextColor
+                                    )
+                                }
                             }
                             IconButton(
                                 onClick = {
@@ -571,9 +582,9 @@ fun ThemePickerModal(
                     }
 
                     lockedThemeToPreview?.let { lockedTheme ->
-                        AlertDialog(
+                        LiquidGlassDialog(
                             onDismissRequest = { lockedThemeToPreview = null },
-                            containerColor = modalCardColor,
+                            palette = palette,
                             title = {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Text("👑 ", fontSize = 20.sp)
@@ -581,64 +592,8 @@ fun ThemePickerModal(
                                         text = "Bonus Supporter Theme",
                                         fontFamily = appFont,
                                         fontWeight = FontWeight.Bold,
-                                        color = if (isCurrentLight) Color(0xFF9A6700) else Color(0xFFFFD700),
+                                        color = palette.supporterGoldOnSurface,
                                         fontSize = 17.sp
-                                    )
-                                }
-                            },
-                            text = {
-                                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                    Text(
-                                        text = "«${lockedTheme.name}» is previewing live in the Theme Studio banner.",
-                                        fontFamily = appFont,
-                                        fontSize = 13.sp,
-                                        color = textColor
-                                    )
-                                    Card(
-                                        colors = CardDefaults.cardColors(containerColor = lockedTheme.card),
-                                        border = BorderStroke(1.dp, lockedTheme.primary.copy(alpha = 0.55f)),
-                                        shape = RoundedCornerShape(12.dp),
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(vertical = 4.dp)
-                                    ) {
-                                        Column(modifier = Modifier.padding(12.dp)) {
-                                            Text(
-                                                text = "Preview Palette" + if (lockedTheme.isGlass) " · Live Shader & Glass" else "",
-                                                fontFamily = appFont,
-                                                fontSize = 12.sp,
-                                                color = lockedTheme.textSecondary
-                                            )
-                                            Spacer(modifier = Modifier.height(6.dp))
-                                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                                Box(
-                                                    modifier = Modifier
-                                                        .size(24.dp)
-                                                        .clip(CircleShape)
-                                                        .background(lockedTheme.ambientStart)
-                                                        .border(1.dp, lockedTheme.border, CircleShape)
-                                                )
-                                                Box(
-                                                    modifier = Modifier
-                                                        .size(24.dp)
-                                                        .clip(CircleShape)
-                                                        .background(lockedTheme.card)
-                                                        .border(1.dp, lockedTheme.border, CircleShape)
-                                                )
-                                                Box(
-                                                    modifier = Modifier
-                                                        .size(24.dp)
-                                                        .clip(CircleShape)
-                                                        .background(lockedTheme.primary)
-                                                )
-                                            }
-                                        }
-                                    }
-                                    Text(
-                                        text = "Activate Supporter Edition (100% free & offline) to apply all VIP themes and extra streak freezes.",
-                                        fontFamily = appFont,
-                                        fontSize = 12.sp,
-                                        color = secondaryTextColor
                                     )
                                 }
                             },
@@ -650,9 +605,11 @@ fun ThemePickerModal(
                                         viewModel.setSelectedTheme(lockedTheme.id)
                                     },
                                     colors = ButtonDefaults.buttonColors(
-                                        containerColor = Color(0xFFFFD700),
-                                        contentColor = Color(0xFF1E1400)
-                                    )
+                                        containerColor = palette.supporterGold,
+                                        contentColor = palette.supporterGoldInk
+                                    ),
+                                    shape = RoundedCornerShape(12.dp),
+                                    modifier = Modifier.heightIn(min = 48.dp)
                                 ) {
                                     Text("✨ Unlock & Apply", fontFamily = appFont, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                                 }
@@ -663,12 +620,67 @@ fun ThemePickerModal(
                                         lockedThemeToPreview = null
                                         closeAndDismiss()
                                         onOpenDonate()
-                                    }
+                                    },
+                                    modifier = Modifier.heightIn(min = 48.dp)
                                 ) {
                                     Text("View Vault", fontFamily = appFont, color = accentTextColor, fontSize = 12.sp)
                                 }
                             }
-                        )
+                        ) {
+                            Text(
+                                text = "«${lockedTheme.name}» is previewing live in the Theme Studio banner.",
+                                fontFamily = appFont,
+                                fontSize = 13.sp,
+                                color = textColor
+                            )
+                            val previewPalette = remember(lockedTheme.id) {
+                                ThemeStyles.resolvePalette(lockedTheme.id)
+                            }
+                            LiquidGlassCard(
+                                palette = previewPalette,
+                                tier = LiquidGlassTier.CARD,
+                                shape = RoundedCornerShape(14.dp),
+                                contentPadding = PaddingValues(12.dp),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Text(
+                                        text = "Preview Palette" + if (lockedTheme.isGlass) " · Live Shader & Glass" else "",
+                                        fontFamily = appFont,
+                                        fontSize = 12.sp,
+                                        color = previewPalette.textSecondary
+                                    )
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(24.dp)
+                                                .clip(CircleShape)
+                                                .background(lockedTheme.ambientStart)
+                                                .border(1.dp, previewPalette.border, CircleShape)
+                                        )
+                                        Box(
+                                            modifier = Modifier
+                                                .size(24.dp)
+                                                .clip(CircleShape)
+                                                .background(lockedTheme.card)
+                                                .border(1.dp, previewPalette.border, CircleShape)
+                                        )
+                                        Box(
+                                            modifier = Modifier
+                                                .size(24.dp)
+                                                .clip(CircleShape)
+                                                .background(lockedTheme.primary)
+                                        )
+                                    }
+                                }
+                            }
+                            Text(
+                                text = "Activate Supporter Edition (100% free & offline) to apply all VIP themes and extra streak freezes.",
+                                fontFamily = appFont,
+                                fontSize = 12.sp,
+                                color = secondaryTextColor
+                            )
+                        }
                     }
                 }
             }

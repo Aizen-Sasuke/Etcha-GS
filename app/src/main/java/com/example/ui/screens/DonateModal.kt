@@ -14,8 +14,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
@@ -101,9 +104,8 @@ fun DonateModal(
     val appFont = ThemeStyles.getSelectedFontFamily(selectedFont)
     val textColor = palette.textPrimary
     val secondaryTextColor = palette.textSecondary
-    val isLight = !palette.isDark
     val onPrimaryColor = palette.onPrimary
-    val vaultAccent = if (isLight) Color(0xFF9A5B00) else Color(0xFFFFD54F)
+    val vaultAccent = palette.supporterGoldOnSurface
     val hapticFeedback = LocalHapticFeedback.current
 
     val todayStr = remember {
@@ -123,7 +125,10 @@ fun DonateModal(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(Color.Black.copy(alpha = 0.65f))
+                    .background(Color.Black.copy(alpha = if (palette.isDark) 0.62f else 0.44f))
+                    .statusBarsPadding()
+                    .navigationBarsPadding()
+                    .imePadding()
                     .padding(16.dp),
                 contentAlignment = Alignment.Center
             ) {
@@ -380,7 +385,7 @@ fun DonateModal(
                                             viewModel.setSupporter(false)
                                             showThankYou = false
                                         },
-                                        modifier = Modifier.heightIn(min = 40.dp)
+                                        modifier = Modifier.heightIn(min = 48.dp)
                                     ) {
                                         Text(text = "Turn off Supporter Preview", fontFamily = appFont, fontSize = 12.sp, color = secondaryTextColor)
                                     }

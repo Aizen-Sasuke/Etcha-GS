@@ -23,10 +23,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
 import com.example.ui.ThemeStyles
 import com.example.ui.TrackerConfig
+import com.example.ui.components.LiquidGlassBottomSheet
 import com.example.ui.components.LiquidGlassCard
+import com.example.ui.components.LiquidGlassDialog
 import com.example.ui.components.LiquidGlassTier
 import com.example.ui.components.LocalEtchaPalette
 import com.example.worker.ReminderManager
@@ -54,136 +55,135 @@ fun ReminderTimePickerDialog(
     val onPrimaryColor = ThemeStyles.contrastOn(primaryColor)
     val accentTextColor = ThemeStyles.accentOnSurface(primaryColor, cardBgColor, fallbackInk = textColor)
 
-    Dialog(onDismissRequest = onDismiss) {
-        LiquidGlassCard(
-            palette = palette,
-            tier = LiquidGlassTier.MODAL,
-            overrideFill = cardBgColor,
-            shape = RoundedCornerShape(22.dp),
-            contentPadding = PaddingValues(20.dp),
+    LiquidGlassDialog(
+        onDismissRequest = onDismiss,
+        palette = palette,
+        title = {
+            Text(
+                text = "Set Reminder Time",
+                color = textColor,
+                fontSize = 18.sp,
+                fontFamily = appFont,
+                fontWeight = FontWeight.Bold
+            )
+        },
+        dismissButton = {
+            TextButton(
+                onClick = onDismiss,
+                modifier = Modifier.heightIn(min = 48.dp)
+            ) {
+                Text(text = "Cancel", color = secondaryTextColor, fontFamily = appFont, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = {
+                    onConfirm(String.format(Locale.US, "%02d:%02d", hourIn, minIn))
+                },
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = primaryColor,
+                    contentColor = onPrimaryColor
+                ),
+                shape = RoundedCornerShape(10.dp),
+                modifier = Modifier.heightIn(min = 48.dp)
+            ) {
+                Text(text = "Set Time", fontWeight = FontWeight.Bold, fontFamily = appFont, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center,
             modifier = Modifier.fillMaxWidth()
         ) {
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(14.dp)
-            ) {
-                Text(
-                    text = "Set Reminder Time",
-                    color = textColor,
-                    fontSize = 17.sp,
-                    fontFamily = appFont,
-                    fontWeight = FontWeight.Bold
-                )
-
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.Center,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(text = "Hour (0-23)", fontSize = 10.sp, color = secondaryTextColor, fontFamily = appFont)
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            IconButton(onClick = { hourIn = (hourIn - 1 + 24) % 24 }) {
-                                Icon(Icons.Default.KeyboardArrowDown, "Decrease Hour", tint = secondaryTextColor)
-                            }
-                            Text(
-                                text = String.format(Locale.US, "%02d", hourIn),
-                                fontSize = 28.sp,
-                                color = textColor,
-                                fontWeight = FontWeight.Bold,
-                                fontFamily = appFont
-                            )
-                            IconButton(onClick = { hourIn = (hourIn + 1) % 24 }) {
-                                Icon(Icons.Default.KeyboardArrowUp, "Increase Hour", tint = secondaryTextColor)
-                            }
-                        }
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(text = "Hour (0-23)", fontSize = 10.sp, color = secondaryTextColor, fontFamily = appFont)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(
+                        onClick = { hourIn = (hourIn - 1 + 24) % 24 },
+                        modifier = Modifier.size(48.dp)
+                    ) {
+                        Icon(Icons.Default.KeyboardArrowDown, "Decrease Hour", tint = secondaryTextColor)
                     }
-
                     Text(
-                        text = ":",
+                        text = String.format(Locale.US, "%02d", hourIn),
+                        fontSize = 28.sp,
+                        color = textColor,
+                        fontWeight = FontWeight.Bold,
+                        fontFamily = appFont
+                    )
+                    IconButton(
+                        onClick = { hourIn = (hourIn + 1) % 24 },
+                        modifier = Modifier.size(48.dp)
+                    ) {
+                        Icon(Icons.Default.KeyboardArrowUp, "Increase Hour", tint = secondaryTextColor)
+                    }
+                }
+            }
+
+            Text(
+                text = ":",
+                color = textColor,
+                fontFamily = appFont,
+                fontSize = 28.sp,
+                modifier = Modifier.padding(horizontal = 10.dp)
+            )
+
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(text = "Minute (0-59)", fontSize = 10.sp, color = secondaryTextColor, fontFamily = appFont)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(
+                        onClick = { minIn = (minIn - 5 + 60) % 60 },
+                        modifier = Modifier.size(48.dp)
+                    ) {
+                        Icon(Icons.Default.KeyboardArrowDown, "Decrease Minute", tint = secondaryTextColor)
+                    }
+                    Text(
+                        text = String.format(Locale.US, "%02d", minIn),
+                        fontSize = 28.sp,
                         color = textColor,
                         fontFamily = appFont,
-                        fontSize = 28.sp,
-                        modifier = Modifier.padding(horizontal = 10.dp)
+                        fontWeight = FontWeight.Bold
                     )
-
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(text = "Minute (0-59)", fontSize = 10.sp, color = secondaryTextColor, fontFamily = appFont)
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            IconButton(onClick = { minIn = (minIn - 5 + 60) % 60 }) {
-                                Icon(Icons.Default.KeyboardArrowDown, "Decrease Minute", tint = secondaryTextColor)
-                            }
-                            Text(
-                                text = String.format(Locale.US, "%02d", minIn),
-                                fontSize = 28.sp,
-                                color = textColor,
-                                fontFamily = appFont,
-                                fontWeight = FontWeight.Bold
-                            )
-                            IconButton(onClick = { minIn = (minIn + 5) % 60 }) {
-                                Icon(Icons.Default.KeyboardArrowUp, "Increase Minute", tint = secondaryTextColor)
-                            }
-                        }
-                    }
-                }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    TIME_PRESETS.forEach { preset ->
-                        val isPreset = String.format(Locale.US, "%02d:%02d", hourIn, minIn) == preset
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .heightIn(min = 38.dp)
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(if (isPreset) primaryColor.copy(alpha = 0.2f) else borderColor.copy(alpha = 0.18f))
-                                .border(0.5.dp, if (isPreset) accentTextColor else borderColor, RoundedCornerShape(8.dp))
-                                .clickable {
-                                    val p = ReminderManager.parseTime(preset)
-                                    if (p != null) {
-                                        hourIn = p.first
-                                        minIn = p.second
-                                    }
-                                },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = preset,
-                                fontFamily = appFont,
-                                fontSize = 11.5.sp,
-                                fontWeight = if (isPreset) FontWeight.Bold else FontWeight.Medium,
-                                color = if (isPreset) accentTextColor else secondaryTextColor
-                            )
-                        }
-                    }
-                }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Max),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    TextButton(
-                        onClick = onDismiss,
-                        modifier = Modifier.weight(1f).fillMaxHeight().heightIn(min = 48.dp)
+                    IconButton(
+                        onClick = { minIn = (minIn + 5) % 60 },
+                        modifier = Modifier.size(48.dp)
                     ) {
-                        Text(text = "Cancel", color = secondaryTextColor, fontFamily = appFont, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Icon(Icons.Default.KeyboardArrowUp, "Increase Minute", tint = secondaryTextColor)
                     }
-                    Button(
-                        onClick = {
-                            onConfirm(String.format(Locale.US, "%02d:%02d", hourIn, minIn))
+                }
+            }
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            TIME_PRESETS.forEach { preset ->
+                val isPreset = String.format(Locale.US, "%02d:%02d", hourIn, minIn) == preset
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 48.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(if (isPreset) primaryColor.copy(alpha = 0.2f) else borderColor.copy(alpha = 0.18f))
+                        .border(0.6.dp, if (isPreset) accentTextColor else borderColor, RoundedCornerShape(10.dp))
+                        .clickable {
+                            val p = ReminderManager.parseTime(preset)
+                            if (p != null) {
+                                hourIn = p.first
+                                minIn = p.second
+                            }
                         },
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = primaryColor,
-                            contentColor = onPrimaryColor
-                        ),
-                        shape = RoundedCornerShape(10.dp),
-                        modifier = Modifier.weight(1f).fillMaxHeight().heightIn(min = 48.dp)
-                    ) {
-                        Text(text = "Set Time", fontWeight = FontWeight.Bold, fontFamily = appFont, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = preset,
+                        fontFamily = appFont,
+                        fontSize = 11.5.sp,
+                        fontWeight = if (isPreset) FontWeight.Bold else FontWeight.Medium,
+                        color = if (isPreset) accentTextColor else secondaryTextColor
+                    )
                 }
             }
         }
@@ -203,20 +203,19 @@ fun ArchiveTrackerDialog(
     borderColor: Color
 ) {
     if (tracker == null) return
+    val palette = LocalEtchaPalette.current
     val onPrimaryColor = ThemeStyles.contrastOn(primaryColor)
 
-    AlertDialog(
+    LiquidGlassDialog(
         onDismissRequest = onDismiss,
-        containerColor = cardBgColor,
-        titleContentColor = textColor,
-        textContentColor = secondaryTextColor,
+        palette = palette,
         title = {
-            Text(fontFamily = appFont, text = "Archive ${tracker.icon} ${tracker.title}?", fontWeight = FontWeight.Bold)
-        },
-        text = {
             Text(
                 fontFamily = appFont,
-                text = "This habit will leave your active dashboard, routine list, and daily reminders. All past check-ins, journal notes, and streak records will be safely preserved in reports. You can unarchive it at any time."
+                text = "Archive ${tracker.icon} ${tracker.title}?",
+                fontWeight = FontWeight.Bold,
+                fontSize = 18.sp,
+                color = textColor
             )
         },
         confirmButton = {
@@ -228,7 +227,9 @@ fun ArchiveTrackerDialog(
                 colors = ButtonDefaults.buttonColors(
                     containerColor = primaryColor,
                     contentColor = onPrimaryColor
-                )
+                ),
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier.heightIn(min = 48.dp)
             ) {
                 Text(
                     fontFamily = appFont,
@@ -242,12 +243,21 @@ fun ArchiveTrackerDialog(
             OutlinedButton(
                 onClick = onDismiss,
                 border = BorderStroke(1.dp, borderColor),
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = textColor)
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = textColor),
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier.heightIn(min = 48.dp)
             ) {
                 Text(fontFamily = appFont, text = "Cancel")
             }
         }
-    )
+    ) {
+        Text(
+            fontFamily = appFont,
+            fontSize = 13.5.sp,
+            color = secondaryTextColor,
+            text = "This habit will leave your active dashboard, routine list, and daily reminders. All past check-ins, journal notes, and streak records will be safely preserved in reports. You can unarchive it at any time."
+        )
+    }
 }
 
 @Composable
@@ -263,22 +273,21 @@ fun DeleteTrackerDialog(
     borderColor: Color
 ) {
     if (tracker == null) return
-    val isLight = ThemeStyles.isLightColor(cardBgColor.copy(alpha = 1f))
+    val palette = LocalEtchaPalette.current
+    val isLight = !palette.isDark
     val dangerColor = ThemeStyles.semanticDangerColor(isLight)
     val onDangerColor = ThemeStyles.contrastOn(dangerColor)
 
-    AlertDialog(
+    LiquidGlassDialog(
         onDismissRequest = onDismiss,
-        containerColor = cardBgColor,
-        titleContentColor = textColor,
-        textContentColor = secondaryTextColor,
+        palette = palette,
         title = {
-            Text(fontFamily = appFont, text = "Permanently Delete ${tracker.icon} ${tracker.title}?", fontWeight = FontWeight.Bold, color = dangerColor)
-        },
-        text = {
             Text(
                 fontFamily = appFont,
-                text = "Are you sure? This will PERMANENTLY erase this habit and all its past logs, notes, and streak history. This cannot be undone.\n\nTip: To safely remove this habit from active use while keeping your history, use 'Archive habit' instead."
+                text = "Permanently Delete ${tracker.icon} ${tracker.title}?",
+                fontWeight = FontWeight.Bold,
+                fontSize = 18.sp,
+                color = dangerColor
             )
         },
         confirmButton = {
@@ -290,7 +299,9 @@ fun DeleteTrackerDialog(
                 colors = ButtonDefaults.buttonColors(
                     containerColor = dangerColor,
                     contentColor = onDangerColor
-                )
+                ),
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier.heightIn(min = 48.dp)
             ) {
                 Text(fontFamily = appFont, text = "Delete Permanently", color = onDangerColor, fontWeight = FontWeight.Bold)
             }
@@ -299,12 +310,21 @@ fun DeleteTrackerDialog(
             OutlinedButton(
                 onClick = onDismiss,
                 border = BorderStroke(1.dp, borderColor),
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = textColor)
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = textColor),
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier.heightIn(min = 48.dp)
             ) {
                 Text(fontFamily = appFont, text = "Cancel")
             }
         }
-    )
+    ) {
+        Text(
+            fontFamily = appFont,
+            fontSize = 13.5.sp,
+            color = secondaryTextColor,
+            text = "Are you sure? This will PERMANENTLY erase this habit and all its past logs, notes, and streak history. This cannot be undone.\n\nTip: To safely remove this habit from active use while keeping your history, use 'Archive habit' instead."
+        )
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -326,9 +346,9 @@ fun ArchivedHabitsSheet(
     val palette = LocalEtchaPalette.current
     val accentTextColor = ThemeStyles.accentOnSurface(primaryColor, cardBgColor, fallbackInk = textColor)
 
-    ModalBottomSheet(
+    LiquidGlassBottomSheet(
         onDismissRequest = onDismiss,
-        containerColor = cardBgColor
+        palette = palette
     ) {
         Column(
             modifier = Modifier
@@ -467,7 +487,8 @@ fun ArchivedHabitsSheet(
                                             contentColor = accentTextColor
                                         ),
                                         shape = RoundedCornerShape(10.dp),
-                                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+                                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                                        modifier = Modifier.heightIn(min = 48.dp)
                                     ) {
                                         Row(
                                             verticalAlignment = Alignment.CenterVertically,
@@ -485,7 +506,7 @@ fun ArchivedHabitsSheet(
 
                                     IconButton(
                                         onClick = { onDeletePermanently(tracker.id) },
-                                        modifier = Modifier.size(32.dp)
+                                        modifier = Modifier.size(48.dp)
                                     ) {
                                         Icon(
                                             Icons.Default.Delete,
@@ -502,7 +523,10 @@ fun ArchivedHabitsSheet(
             }
 
             Spacer(modifier = Modifier.height(4.dp))
-            TextButton(onClick = onDismiss) {
+            TextButton(
+                onClick = onDismiss,
+                modifier = Modifier.heightIn(min = 48.dp)
+            ) {
                 Text(fontFamily = appFont, text = "Close", color = secondaryTextColor)
             }
         }
