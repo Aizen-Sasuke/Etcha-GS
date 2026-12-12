@@ -18,10 +18,14 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -51,9 +55,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
@@ -76,6 +83,25 @@ val LocalReducedMotion = staticCompositionLocalOf { false }
  * Total bottom clearance (in dp) needed for scrollable screens so content never rests permanently behind the floating navigation dock.
  */
 val LocalFloatingDockBottomPadding = staticCompositionLocalOf { 104.dp }
+
+@Immutable
+data class FloatingNavClearance(
+    val contentBottomPadding: Dp,
+    val fabBottomOffset: Dp,
+    val fabScrollClearance: Dp
+)
+
+val LocalFloatingNavClearance = staticCompositionLocalOf<FloatingNavClearance?> { null }
+
+@Composable
+fun rememberFloatingContentBottomPadding(): Dp {
+    val navClearance = LocalFloatingNavClearance.current
+    if (navClearance != null) {
+        return navClearance.contentBottomPadding
+    }
+    val navBottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    return LocalFloatingDockBottomPadding.current + navBottomInset
+}
 
 @Composable
 fun rememberIsSystemReducedMotion(): Boolean {
@@ -106,8 +132,9 @@ enum class LiquidGlassTier {
 }
 
 /**
- * High-performance 2D Liquid Glass surface modifier driven purely by drawWithCache + drawOutline.
- * Zero per-frame allocations, zero RenderNode blur passes in scrolling lists, and crisp refractive top/bottom edges.
+ * High-performance multi-layered 2D Liquid Glass surface modifier driven purely by drawWithCache + drawOutline.
+ * Combines a translucent base core, top Fresnel reflection crest, soft diagonal refractive lens wash,
+ * subtle bottom bounce light, and crisp specular rim stroke with zero RenderNode blur overhead in lists.
  */
 fun Modifier.liquidGlassSurface(
     shape: Shape,
@@ -124,36 +151,73 @@ fun Modifier.liquidGlassSurface(
         LiquidGlassTier.MODAL -> palette.modalSurface
     }
 
-    val sheenAlpha = when (tier) {
-        LiquidGlassTier.SUBTLE -> if (palette.isDark) 0.05f else 0.14f
-        LiquidGlassTier.CARD -> if (palette.isDark) 0.08f else 0.22f
-        LiquidGlassTier.ELEVATED -> if (palette.isDark) 0.11f else 0.28f
-        LiquidGlassTier.MODAL -> if (palette.isDark) 0.09f else 0.24f
+    val topGlowAlpha = when (tier) {
+        LiquidGlassTier.SUBTLE -> if (palette.isDark) 0.07f else 0.22f
+        LiquidGlassTier.CARD -> if (palette.isDark) 0.115f else 0.30f
+        LiquidGlassTier.ELEVATED -> if (palette.isDark) 0.16f else 0.38f
+        LiquidGlassTier.MODAL -> if (palette.isDark) 0.13f else 0.32f
     }
+    val bottomBounceAlpha = when (tier) {
+        LiquidGlassTier.SUBTLE -> if (palette.isDark) 0.02f else 0.08f
+        LiquidGlassTier.CARD -> if (palette.isDark) 0.045f else 0.14f
+        LiquidGlassTier.ELEVATED -> if (palette.isDark) 0.065f else 0.18f
+        LiquidGlassTier.MODAL -> if (palette.isDark) 0.05f else 0.15f
+    }
+    val fresnelHighlight = if (palette.isDark) {
+        lerp(Color.White, palette.primary, 0.14f)
+    } else {
+        Color.White
+    }
+    val fresnelWash = Brush.verticalGradient(
+        0f to fresnelHighlight.copy(alpha = topGlowAlpha),
+        0.26f to fresnelHighlight.copy(alpha = topGlowAlpha * 0.24f),
+        0.72f to Color.Transparent,
+        1f to fresnelHighlight.copy(alpha = bottomBounceAlpha)
+    )
+
     val tintAccent = if (accentGlow) {
-        palette.primary.copy(alpha = if (palette.isDark) 0.055f else 0.04f)
+        palette.primary.copy(
+            alpha = when (tier) {
+                LiquidGlassTier.SUBTLE -> if (palette.isDark) 0.03f else 0.025f
+                LiquidGlassTier.CARD -> if (palette.isDark) 0.065f else 0.045f
+                LiquidGlassTier.ELEVATED -> if (palette.isDark) 0.095f else 0.065f
+                LiquidGlassTier.MODAL -> if (palette.isDark) 0.075f else 0.05f
+            }
+        )
     } else {
         Color.Transparent
     }
-
-    val sheenBrush = Brush.linearGradient(
-        0f to Color.White.copy(alpha = sheenAlpha),
-        0.48f to tintAccent,
-        1f to Color.Black.copy(alpha = if (palette.isDark) 0.12f else 0.025f),
+    val diagonalLens = Brush.linearGradient(
+        0f to Color.White.copy(alpha = if (palette.isDark) topGlowAlpha * 0.45f else topGlowAlpha * 0.55f),
+        0.46f to tintAccent,
+        1f to Color.Black.copy(alpha = if (palette.isDark) 0.06f else 0.015f),
         start = Offset.Zero,
         end = Offset(size.width, size.height)
     )
 
+    val midRimAlpha = when (tier) {
+        LiquidGlassTier.SUBTLE -> if (palette.isDark) 0.18f else 0.14f
+        LiquidGlassTier.CARD -> if (palette.isDark) 0.28f else 0.22f
+        LiquidGlassTier.ELEVATED -> if (palette.isDark) 0.36f else 0.28f
+        LiquidGlassTier.MODAL -> if (palette.isDark) 0.30f else 0.24f
+    }
     val rimBrush = Brush.verticalGradient(
         0f to palette.specularTopEdge,
-        0.38f to palette.border.copy(alpha = if (palette.isDark) 0.22f else 0.18f),
+        0.30f to palette.border.copy(alpha = midRimAlpha),
+        0.78f to palette.border.copy(alpha = midRimAlpha * 0.72f),
         1f to palette.specularBottomEdge
     )
-    val strokePx = if (tier == LiquidGlassTier.ELEVATED) 1.15.dp.toPx() else 0.9.dp.toPx()
+    val strokePx = when (tier) {
+        LiquidGlassTier.ELEVATED -> 1.25.dp.toPx()
+        LiquidGlassTier.MODAL -> 1.15.dp.toPx()
+        LiquidGlassTier.CARD -> 1.0.dp.toPx()
+        LiquidGlassTier.SUBTLE -> 0.85.dp.toPx()
+    }
 
     onDrawBehind {
         drawOutline(outline = outline, color = baseFill)
-        drawOutline(outline = outline, brush = sheenBrush)
+        drawOutline(outline = outline, brush = fresnelWash)
+        drawOutline(outline = outline, brush = diagonalLens)
         drawOutline(
             outline = outline,
             brush = rimBrush,
@@ -217,7 +281,11 @@ fun LiquidGlassPill(
 ) {
     val reducedMotion = LocalReducedMotion.current
     val fill = if (selected) palette.primary else palette.subtleGlassSurface
-    val rimColor = if (selected) palette.primary.copy(alpha = 0.85f) else palette.specularTopEdge
+    val rimColor = if (selected) {
+        lerp(Color.White, palette.primary, 0.45f).copy(alpha = 0.88f)
+    } else {
+        palette.specularTopEdge
+    }
     val clickModifier = if (onClick != null) {
         Modifier
             .springPressScale(enabled = !reducedMotion, pressedScale = 0.96f, depressDp = 0.75.dp)
@@ -232,14 +300,15 @@ fun LiquidGlassPill(
             .drawWithCache {
                 val outline = shape.createOutline(size, layoutDirection, this)
                 val sheen = Brush.verticalGradient(
-                    0f to Color.White.copy(alpha = if (selected) 0.18f else if (palette.isDark) 0.08f else 0.24f),
-                    1f to Color.Transparent
+                    0f to Color.White.copy(alpha = if (selected) 0.24f else if (palette.isDark) 0.11f else 0.28f),
+                    0.45f to Color.Transparent,
+                    1f to Color.White.copy(alpha = if (selected) 0.04f else if (palette.isDark) 0.03f else 0.10f)
                 )
                 val border = Brush.verticalGradient(
                     0f to rimColor,
-                    1f to if (selected) palette.primary else palette.specularBottomEdge
+                    1f to if (selected) palette.primary.copy(alpha = 0.85f) else palette.specularBottomEdge
                 )
-                val strokePx = if (selected) 1.1.dp.toPx() else 0.8.dp.toPx()
+                val strokePx = if (selected) 1.15.dp.toPx() else 0.85.dp.toPx()
                 onDrawBehind {
                     drawOutline(outline = outline, color = fill)
                     drawOutline(outline = outline, brush = sheen)
@@ -272,25 +341,34 @@ fun LiquidGlassFloatingDock(
     onSelect: (Int) -> Unit,
     appFont: FontFamily,
     palette: ResolvedThemePalette = LocalEtchaPalette.current,
+    onDockHeightMeasured: ((Dp) -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val reducedMotion = LocalReducedMotion.current
     val haptic = LocalHapticFeedback.current
+    val density = LocalDensity.current
     val dockShape = RoundedCornerShape(30.dp)
     val pillShape = RoundedCornerShape(24.dp)
+
+    val dockPillHeight = (64f * density.fontScale.coerceIn(1f, 1.25f)).dp
 
     Box(
         modifier = modifier
             .fillMaxWidth()
+            .onSizeChanged { size ->
+                if (onDockHeightMeasured != null && size.height > 0) {
+                    onDockHeightMeasured(with(density) { size.height.toDp() })
+                }
+            }
             .navigationBarsPadding()
-            .padding(horizontal = 16.dp, vertical = 10.dp),
+            .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 10.dp),
         contentAlignment = Alignment.BottomCenter
     ) {
         BoxWithConstraints(
             modifier = Modifier
                 .widthIn(max = 520.dp)
                 .fillMaxWidth()
-                .height(64.dp)
+                .height(dockPillHeight)
                 .shadow(
                     elevation = 16.dp,
                     shape = dockShape,
@@ -300,17 +378,23 @@ fun LiquidGlassFloatingDock(
                 .clip(dockShape)
                 .drawWithCache {
                     val outline = dockShape.createOutline(size, layoutDirection, this)
+                    val fresnelTint = if (palette.isDark) {
+                        lerp(Color.White, palette.primary, 0.15f)
+                    } else {
+                        Color.White
+                    }
                     val topSpecular = Brush.verticalGradient(
-                        0f to Color.White.copy(alpha = if (palette.isDark) 0.14f else 0.42f),
-                        0.45f to Color.Transparent,
-                        1f to Color.Black.copy(alpha = if (palette.isDark) 0.16f else 0.04f)
+                        0f to fresnelTint.copy(alpha = if (palette.isDark) 0.16f else 0.46f),
+                        0.32f to palette.primary.copy(alpha = if (palette.isDark) 0.045f else 0.03f),
+                        0.76f to Color.Transparent,
+                        1f to fresnelTint.copy(alpha = if (palette.isDark) 0.055f else 0.18f)
                     )
                     val rim = Brush.verticalGradient(
                         0f to palette.specularTopEdge,
-                        0.4f to palette.border.copy(alpha = 0.28f),
+                        0.34f to palette.border.copy(alpha = if (palette.isDark) 0.34f else 0.28f),
                         1f to palette.specularBottomEdge
                     )
-                    val strokePx = 1.15.dp.toPx()
+                    val strokePx = 1.2.dp.toPx()
                     onDrawBehind {
                         drawOutline(outline = outline, color = palette.dockSurface)
                         drawOutline(outline = outline, brush = topSpecular)
@@ -342,15 +426,19 @@ fun LiquidGlassFloatingDock(
                     .drawWithCache {
                         val outline = pillShape.createOutline(size, layoutDirection, this)
                         val gloss = Brush.verticalGradient(
-                            0f to Color.White.copy(alpha = if (palette.isDark) 0.14f else 0.36f),
-                            1f to Color.Transparent
+                            0f to Color.White.copy(alpha = if (palette.isDark) 0.18f else 0.44f),
+                            0.55f to palette.primary.copy(alpha = if (palette.isDark) 0.06f else 0.04f),
+                            1f to Color.White.copy(alpha = if (palette.isDark) 0.04f else 0.14f)
                         )
-                        val border = palette.primary.copy(alpha = if (palette.isDark) 0.34f else 0.25f)
-                        val strokePx = 0.85.dp.toPx()
+                        val border = Brush.verticalGradient(
+                            0f to lerp(Color.White, palette.primary, 0.45f).copy(alpha = if (palette.isDark) 0.52f else 0.45f),
+                            1f to palette.primary.copy(alpha = if (palette.isDark) 0.28f else 0.22f)
+                        )
+                        val strokePx = 0.95.dp.toPx()
                         onDrawBehind {
                             drawOutline(outline = outline, color = palette.dockSelectedFill)
                             drawOutline(outline = outline, brush = gloss)
-                            drawOutline(outline = outline, color = border, style = Stroke(width = strokePx))
+                            drawOutline(outline = outline, brush = border, style = Stroke(width = strokePx))
                         }
                     }
             )
@@ -568,12 +656,14 @@ fun ProvideEtchaDesignLocals(
     palette: ResolvedThemePalette,
     reducedMotion: Boolean,
     floatingDockBottomPadding: Dp,
+    floatingNavClearance: FloatingNavClearance? = null,
     content: @Composable () -> Unit
 ) {
     CompositionLocalProvider(
         LocalEtchaPalette provides palette,
         LocalReducedMotion provides reducedMotion,
         LocalFloatingDockBottomPadding provides floatingDockBottomPadding,
+        LocalFloatingNavClearance provides floatingNavClearance,
         content = content
     )
 }

@@ -90,27 +90,50 @@ fun PrefAppearanceSection(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = 54.dp)
+                .heightIn(min = 58.dp)
                 .clickable(onClick = onOpenThemePicker)
-                .padding(horizontal = 16.dp, vertical = 14.dp),
+                .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
                 modifier = Modifier
-                    .size(18.dp)
+                    .size(32.dp)
                     .clip(CircleShape)
-                    .background(palette.primary)
-            )
+                    .background(palette.primary.copy(alpha = 0.16f))
+                    .border(0.75.dp, palette.primary.copy(alpha = 0.45f), CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(16.dp)
+                        .clip(CircleShape)
+                        .background(palette.primary)
+                )
+            }
             Spacer(modifier = Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+                Text(
+                    "Theme Studio",
+                    fontFamily = appFont,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = palette.textPrimary
+                )
+                Text(
+                    "47 palettes & custom colors",
+                    fontFamily = appFont,
+                    fontSize = 11.5.sp,
+                    color = palette.textSecondary
+                )
+            }
             Text(
-                "Theme Studio",
+                currentThemeName,
                 fontFamily = appFont,
-                fontSize = 15.sp,
-                color = palette.textPrimary,
-                modifier = Modifier.weight(1f)
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Medium,
+                color = palette.accentOnSurface
             )
-            Text(currentThemeName, fontFamily = appFont, fontSize = 13.sp, color = palette.textSecondary)
-            Spacer(modifier = Modifier.width(8.dp))
+            Spacer(modifier = Modifier.width(6.dp))
             Icon(
                 Icons.AutoMirrored.Filled.KeyboardArrowRight,
                 contentDescription = "Open Theme Studio",
@@ -125,20 +148,51 @@ fun PrefAppearanceSection(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = 54.dp)
+                .heightIn(min = 58.dp)
                 .clickable(onClick = onOpenFontPicker)
-                .padding(horizontal = 16.dp, vertical = 14.dp),
+                .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
+            Box(
+                modifier = Modifier
+                    .size(32.dp)
+                    .clip(CircleShape)
+                    .background(palette.subtleGlassSurface)
+                    .border(0.75.dp, neutralStroke, CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = "Aa",
+                    fontFamily = appFont,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = palette.accentOnSurface
+                )
+            }
+            Spacer(modifier = Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+                Text(
+                    "Font",
+                    fontFamily = appFont,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = palette.textPrimary
+                )
+                Text(
+                    "App-wide typography style",
+                    fontFamily = appFont,
+                    fontSize = 11.5.sp,
+                    color = palette.textSecondary
+                )
+            }
             Text(
-                "Font",
+                currentFontName,
                 fontFamily = appFont,
-                fontSize = 15.sp,
-                color = palette.textPrimary,
-                modifier = Modifier.weight(1f)
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Medium,
+                color = palette.textSecondary
             )
-            Text(currentFontName, fontFamily = appFont, fontSize = 13.sp, color = palette.textSecondary)
-            Spacer(modifier = Modifier.width(8.dp))
+            Spacer(modifier = Modifier.width(6.dp))
             Icon(
                 Icons.AutoMirrored.Filled.KeyboardArrowRight,
                 contentDescription = "Select Font",
@@ -152,24 +206,42 @@ fun PrefAppearanceSection(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .heightIn(min = 60.dp)
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
-                Text(
-                    text = "Ambient Background Motion",
-                    fontFamily = appFont,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = palette.textPrimary
-                )
-                Text(
-                    text = "Animate ambient backdrops & shader motion on glass themes (off keeps scrolling crisp)",
-                    fontFamily = appFont,
-                    fontSize = 11.sp,
-                    color = palette.textSecondary
-                )
+            Row(
+                modifier = Modifier.weight(1f).padding(end = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(32.dp)
+                        .clip(CircleShape)
+                        .background(palette.subtleGlassSurface)
+                        .border(0.75.dp, neutralStroke, CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(text = "✨", fontSize = 14.sp)
+                }
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        text = "Ambient Background Motion",
+                        fontFamily = appFont,
+                        fontSize = 14.5.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = palette.textPrimary
+                    )
+                    Text(
+                        text = "Animate ambient backdrops & shader motion on glass themes (off keeps scrolling crisp)",
+                        fontFamily = appFont,
+                        fontSize = 11.5.sp,
+                        lineHeight = 15.sp,
+                        color = palette.textSecondary
+                    )
+                }
             }
             Switch(
                 checked = ambientMotionEnabled,
@@ -233,79 +305,132 @@ fun PrefCalendarVisualsSection(
         contentPadding = PaddingValues(16.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
-        Text(
-            text = "Calendar Visuals",
-            color = palette.textPrimary,
-            fontSize = 15.sp,
-            fontFamily = appFont,
-            fontWeight = FontWeight.Bold
-        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = "Calendar Visuals",
+                color = palette.textPrimary,
+                fontSize = 15.sp,
+                fontFamily = appFont,
+                fontWeight = FontWeight.Bold
+            )
+            Text(
+                text = "Swipe options →",
+                color = palette.textSecondary,
+                fontSize = 11.sp,
+                fontFamily = appFont
+            )
+        }
 
         Text(
             "Cell Shape",
             color = palette.textSecondary,
             fontSize = 12.sp,
+            fontWeight = FontWeight.SemiBold,
             fontFamily = appFont,
             modifier = Modifier.padding(top = 12.dp, bottom = 8.dp)
         )
         Row(
-            modifier = Modifier.horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState())
+                .padding(end = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             SHAPE_OPTIONS.forEach { (sKey, sLabel) ->
                 val isSelected = calendarCellShapeName == sKey
                 val shapeObj = ThemeStyles.getCalendarCellShape(sKey)
+                val pillShape = RoundedCornerShape(14.dp)
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier = Modifier.clickable { onSelectCellShape(sKey) }
+                    verticalArrangement = Arrangement.Center,
+                    modifier = Modifier
+                        .widthIn(min = 66.dp)
+                        .heightIn(min = 78.dp)
+                        .clip(pillShape)
+                        .background(if (isSelected) palette.primary.copy(alpha = 0.14f) else palette.subtleGlassSurface)
+                        .border(
+                            width = if (isSelected) 1.4.dp else 0.75.dp,
+                            color = if (isSelected) palette.primary.copy(alpha = 0.72f) else neutralStroke,
+                            shape = pillShape
+                        )
+                        .clickable { onSelectCellShape(sKey) }
+                        .padding(horizontal = 8.dp, vertical = 8.dp)
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(48.dp)
+                            .size(44.dp)
                             .clip(shapeObj)
-                            .background(if (isSelected) palette.primary.copy(alpha = 0.16f) else palette.subtleGlassSurface)
+                            .background(if (isSelected) palette.primary.copy(alpha = 0.22f) else palette.neutralWell)
                             .border(
-                                width = if (isSelected) 2.dp else 1.2.dp,
+                                width = if (isSelected) 1.8.dp else 1.1.dp,
                                 color = if (isSelected) palette.primary else neutralStroke,
                                 shape = shapeObj
                             )
                     )
                     Text(
                         sLabel,
-                        color = if (isSelected) palette.textPrimary else palette.textSecondary,
-                        fontSize = 10.sp,
-                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
+                        color = if (isSelected) palette.accentOnSurface else palette.textSecondary,
+                        fontSize = 10.5.sp,
+                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                         fontFamily = appFont,
+                        maxLines = 1,
                         modifier = Modifier.padding(top = 6.dp)
                     )
                 }
             }
         }
 
+        HorizontalDivider(
+            color = neutralStroke,
+            thickness = 0.5.dp,
+            modifier = Modifier.padding(top = 14.dp)
+        )
+
         Text(
             "Checkmark Style",
             color = palette.textSecondary,
             fontSize = 12.sp,
+            fontWeight = FontWeight.SemiBold,
             fontFamily = appFont,
-            modifier = Modifier.padding(top = 16.dp, bottom = 8.dp)
+            modifier = Modifier.padding(top = 12.dp, bottom = 8.dp)
         )
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        LazyRow(
+            contentPadding = PaddingValues(end = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
             items(CHECK_OPTIONS.size, key = { CHECK_OPTIONS[it].first }) { index ->
                 val (cKey, cLabel) = CHECK_OPTIONS[index]
                 val isSelected = checkmarkStyleName == cKey
                 val cellShapeObj = ThemeStyles.getCalendarCellShape(calendarCellShapeName)
+                val pillShape = RoundedCornerShape(14.dp)
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier = Modifier.clickable { onSelectCheckmarkStyle(cKey) }
+                    verticalArrangement = Arrangement.Center,
+                    modifier = Modifier
+                        .widthIn(min = 66.dp)
+                        .heightIn(min = 78.dp)
+                        .clip(pillShape)
+                        .background(if (isSelected) palette.primary.copy(alpha = 0.14f) else palette.subtleGlassSurface)
+                        .border(
+                            width = if (isSelected) 1.4.dp else 0.75.dp,
+                            color = if (isSelected) palette.primary.copy(alpha = 0.72f) else neutralStroke,
+                            shape = pillShape
+                        )
+                        .clickable { onSelectCheckmarkStyle(cKey) }
+                        .padding(horizontal = 8.dp, vertical = 8.dp)
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(48.dp)
+                            .size(44.dp)
                             .clip(cellShapeObj)
                             .background(palette.primary.copy(alpha = if (cKey == "filled") 0.22f else 0.15f))
                             .completedCellCornerGlow(palette.primary)
                             .border(
-                                width = if (isSelected) 2.dp else 1.dp,
+                                width = if (isSelected) 1.8.dp else 1.dp,
                                 color = if (isSelected) palette.primary else neutralStroke,
                                 shape = cellShapeObj
                             )
@@ -332,10 +457,11 @@ fun PrefCalendarVisualsSection(
                     }
                     Text(
                         cLabel,
-                        color = if (isSelected) palette.textPrimary else palette.textSecondary,
-                        fontSize = 10.sp,
-                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
+                        color = if (isSelected) palette.accentOnSurface else palette.textSecondary,
+                        fontSize = 10.5.sp,
+                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                         fontFamily = appFont,
+                        maxLines = 1,
                         modifier = Modifier.padding(top = 6.dp)
                     )
                 }
@@ -395,7 +521,8 @@ fun PrefBehaviorSection(
                 Text(
                     text = "Habits logged before this hour count towards the previous day. Perfect for late-night routines!",
                     color = palette.textSecondary,
-                    fontSize = 11.sp,
+                    fontSize = 11.5.sp,
+                    lineHeight = 15.sp,
                     fontFamily = appFont
                 )
                 Row(
@@ -414,8 +541,8 @@ fun PrefBehaviorSection(
                             modifier = Modifier
                                 .weight(1f)
                                 .fillMaxHeight()
-                                .heightIn(min = 38.dp)
-                                .clip(RoundedCornerShape(10.dp))
+                                .heightIn(min = 44.dp)
+                                .clip(RoundedCornerShape(9.dp))
                                 .background(if (isSelected) palette.primary else Color.Transparent)
                                 .clickable { onSelectRolloverHour(h) }
                                 .padding(horizontal = 4.dp, vertical = 8.dp),
@@ -425,7 +552,7 @@ fun PrefBehaviorSection(
                                 text = label,
                                 fontFamily = appFont,
                                 fontSize = 11.sp,
-                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
+                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                                 color = if (isSelected) palette.onPrimary else palette.textSecondary,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
@@ -438,22 +565,28 @@ fun PrefBehaviorSection(
             HorizontalDivider(color = neutralStroke, thickness = 0.5.dp)
 
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 54.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column(modifier = Modifier.weight(1f)) {
+                Column(
+                    modifier = Modifier.weight(1f).padding(end = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
                     Text(
                         text = "Celebration Effects",
                         color = palette.textPrimary,
-                        fontSize = 13.sp,
+                        fontSize = 14.sp,
                         fontFamily = appFont,
                         fontWeight = FontWeight.SemiBold
                     )
                     Text(
                         text = "Play confetti & haptic feedback on streak milestones and logs",
                         color = palette.textSecondary,
-                        fontSize = 11.sp,
+                        fontSize = 11.5.sp,
+                        lineHeight = 15.sp,
                         fontFamily = appFont
                     )
                 }
@@ -494,11 +627,16 @@ fun PrefRemindersSection(
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 54.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+            Column(
+                modifier = Modifier.weight(1f).padding(end = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
                 Text(
                     text = "Daily Reminder Notifications",
                     color = palette.textPrimary,
@@ -514,7 +652,8 @@ fun PrefRemindersSection(
                     },
                     color = palette.textSecondary,
                     fontFamily = appFont,
-                    fontSize = 11.sp
+                    fontSize = 11.5.sp,
+                    lineHeight = 15.sp
                 )
             }
             Switch(

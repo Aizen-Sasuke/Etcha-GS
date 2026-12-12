@@ -59,8 +59,8 @@ fun MonthPickerDialog(
 
     val palette = LocalEtchaPalette.current
     var displayedYearMonth by remember(currentYearMonth) { mutableStateOf(currentYearMonth) }
-    val onPrimaryColor = ThemeStyles.contrastOn(primaryColor)
-    val wellColor = ThemeStyles.getNeutralWellColor(selectedTheme)
+    val onPrimaryColor = palette.onPrimary
+    val wellColor = palette.neutralWell
 
     Dialog(onDismissRequest = onDismiss) {
         LiquidGlassCard(
@@ -164,8 +164,8 @@ fun QuickAddDialog(
 
     val palette = LocalEtchaPalette.current
     var quickNote by remember { mutableStateOf("") }
-    val onPrimaryColor = ThemeStyles.contrastOn(primaryColor)
-    val wellColor = ThemeStyles.getNeutralWellColor(selectedTheme)
+    val onPrimaryColor = palette.onPrimary
+    val wellColor = palette.neutralWell
 
     Dialog(onDismissRequest = onDismiss) {
         LiquidGlassCard(

@@ -77,10 +77,11 @@ import com.example.ui.components.ConfettiCelebration
 import com.example.ui.components.LiquidGlassFab
 import com.example.ui.components.LiquidGlassTier
 import com.example.ui.components.LocalEtchaPalette
-import com.example.ui.components.LocalFloatingDockBottomPadding
+import com.example.ui.components.LocalFloatingNavClearance
 import com.example.ui.components.LocalReducedMotion
 import com.example.ui.components.MotionSpecs
 import com.example.ui.components.liquidGlassSurface
+import com.example.ui.components.rememberFloatingContentBottomPadding
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.temporal.ChronoUnit
@@ -256,8 +257,11 @@ fun HomeScreen(
         completionsByDate.filterKeys { it.startsWith(monthPrefix) }.values.flatten().sumOf { it.count }
     }
 
-    val navBarBottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    val listBottomClearance = LocalFloatingDockBottomPadding.current + navBarBottomInset
+    val navClearance = LocalFloatingNavClearance.current
+    val contentBottomClearance = rememberFloatingContentBottomPadding()
+    val fallbackNavBottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val fabBottomOffset = navClearance?.fabBottomOffset ?: ((if (isTwoPane) 20.dp else 94.dp) + fallbackNavBottomInset)
+    val calendarBottomClearance = navClearance?.fabScrollClearance ?: (fabBottomOffset + 56.dp + 16.dp)
 
     CompositionLocalProvider(LocalEtchaPalette provides palette) {
         Box(
@@ -294,7 +298,8 @@ fun HomeScreen(
                 showDemoBanner = showDemoBanner,
                 isTwoPane = isTwoPane,
                 reducedMotion = reducedMotion,
-                listBottomClearance = listBottomClearance,
+                listBottomClearance = contentBottomClearance,
+                calendarBottomClearance = calendarBottomClearance,
                 vacationState = vacationState,
                 themeConfig = themeConfig,
                 onDismissDemoBanner = { viewModel.dismissDemoBanner() },
@@ -337,8 +342,7 @@ fun HomeScreen(
                 palette = palette,
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
-                    .navigationBarsPadding()
-                    .padding(bottom = if (isTwoPane) 20.dp else 90.dp, end = 4.dp)
+                    .padding(bottom = fabBottomOffset, end = 4.dp)
                     .testTag("floating_add_button")
             )
 
@@ -347,8 +351,7 @@ fun HomeScreen(
                 hostState = snackbarHostState,
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
-                    .navigationBarsPadding()
-                    .padding(bottom = if (isTwoPane) 84.dp else 156.dp)
+                    .padding(bottom = if (isTwoPane) maxOf(contentBottomClearance, fabBottomOffset) else fabBottomOffset + 66.dp)
                     .testTag("undo_snackbar")
             ) { snackbarData ->
                 val snackShape = RoundedCornerShape(16.dp)
@@ -427,6 +430,7 @@ private fun HomeScreenContent(
     isTwoPane: Boolean,
     reducedMotion: Boolean,
     listBottomClearance: Dp,
+    calendarBottomClearance: Dp,
     vacationState: VacationPauseState,
     themeConfig: HomeThemeConfig,
     onDismissDemoBanner: () -> Unit,
@@ -567,7 +571,7 @@ private fun HomeScreenContent(
                     modifier = Modifier
                         .weight(1.05f)
                         .fillMaxHeight(),
-                    contentPadding = PaddingValues(bottom = listBottomClearance)
+                    contentPadding = PaddingValues(bottom = calendarBottomClearance)
                 ) {
                     item(key = "calendar_section") {
                         HomeCalendarSection(
@@ -600,7 +604,7 @@ private fun HomeScreenContent(
     } else {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(top = 6.dp, bottom = listBottomClearance),
+            contentPadding = PaddingValues(top = 6.dp, bottom = calendarBottomClearance),
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             item(key = "header") {

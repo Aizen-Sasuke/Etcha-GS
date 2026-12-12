@@ -29,6 +29,7 @@ import com.example.ui.ThemeStyles
 import com.example.ui.components.LiquidGlassCard
 import com.example.ui.components.LiquidGlassTier
 import com.example.ui.components.LocalEtchaPalette
+import com.example.ui.components.recessedWell
 import java.time.LocalDate
 import java.time.format.TextStyle
 import java.util.Locale
@@ -99,19 +100,19 @@ fun EnhancedTimelineCard(
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(30.dp)
+                            .size(34.dp)
                             .clip(CircleShape)
                             .background(primaryColor.copy(alpha = 0.16f))
-                            .border(0.6.dp, primaryColor.copy(alpha = 0.42f), CircleShape),
+                            .border(0.75.dp, primaryColor.copy(alpha = 0.45f), CircleShape),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text(text = habitIcon, fontSize = 14.sp)
+                        Text(text = habitIcon, fontSize = 15.sp)
                     }
-                    Column {
+                    Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
                         Text(
                             text = formattedDate,
                             fontFamily = appFont,
-                            fontSize = 13.sp,
+                            fontSize = 13.5.sp,
                             fontWeight = FontWeight.Bold,
                             color = textColor,
                             maxLines = 1,
@@ -121,7 +122,8 @@ fun EnhancedTimelineCard(
                             Text(
                                 text = habitTitle,
                                 fontFamily = appFont,
-                                fontSize = 11.sp,
+                                fontSize = 11.5.sp,
+                                fontWeight = FontWeight.Medium,
                                 color = secondaryTextColor,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
@@ -135,10 +137,11 @@ fun EnhancedTimelineCard(
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(8.dp))
-                                .background(primaryColor.copy(alpha = 0.15f))
-                                .padding(horizontal = 6.dp, vertical = 2.dp)
+                                .background(primaryColor.copy(alpha = 0.16f))
+                                .border(0.5.dp, primaryColor.copy(alpha = 0.35f), RoundedCornerShape(8.dp))
+                                .padding(horizontal = 6.dp, vertical = 3.dp)
                         ) {
-                            Text(text = moodTag, fontSize = 11.sp)
+                            Text(text = moodTag, fontSize = 12.sp)
                         }
                     }
 
@@ -146,59 +149,84 @@ fun EnhancedTimelineCard(
                         modifier = Modifier
                             .clip(RoundedCornerShape(8.dp))
                             .background(primaryColor.copy(alpha = 0.18f))
-                            .border(0.6.dp, primaryColor.copy(alpha = 0.45f), RoundedCornerShape(8.dp))
-                            .padding(horizontal = 8.dp, vertical = 2.dp)
+                            .border(0.6.dp, primaryColor.copy(alpha = 0.48f), RoundedCornerShape(8.dp))
+                            .padding(horizontal = 8.dp, vertical = 3.dp)
                     ) {
                         Text(
                             text = "+${entry.count}",
                             fontFamily = appFont,
-                            fontSize = 11.sp,
+                            fontSize = 11.5.sp,
                             fontWeight = FontWeight.Bold,
                             color = safeAccentText
                         )
                     }
 
-                    IconButton(onClick = onEdit, modifier = Modifier.size(44.dp)) {
-                        Icon(
-                            Icons.Default.Edit,
-                            contentDescription = "Edit Log",
-                            tint = secondaryTextColor,
-                            modifier = Modifier.size(18.dp)
-                        )
+                    IconButton(onClick = onEdit, modifier = Modifier.size(48.dp)) {
+                        Box(
+                            modifier = Modifier
+                                .size(32.dp)
+                                .clip(CircleShape)
+                                .background(palette.subtleGlassSurface),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                Icons.Default.Edit,
+                                contentDescription = "Edit Log",
+                                tint = textColor.copy(alpha = 0.82f),
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
                     }
 
-                    IconButton(onClick = onDelete, modifier = Modifier.size(44.dp)) {
-                        Icon(
-                            Icons.Default.Delete,
-                            contentDescription = "Delete Log",
-                            tint = secondaryTextColor.copy(alpha = 0.78f),
-                            modifier = Modifier.size(18.dp)
-                        )
+                    IconButton(onClick = onDelete, modifier = Modifier.size(48.dp)) {
+                        Box(
+                            modifier = Modifier
+                                .size(32.dp)
+                                .clip(CircleShape)
+                                .background(palette.subtleGlassSurface),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                Icons.Default.Delete,
+                                contentDescription = "Delete Log",
+                                tint = secondaryTextColor,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
                     }
                 }
             }
 
             if (cleanNotes.isNotBlank()) {
+                val noteShape = RoundedCornerShape(12.dp)
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(primaryColor.copy(alpha = 0.07f))
-                        .border(0.6.dp, primaryColor.copy(alpha = 0.22f), RoundedCornerShape(10.dp))
+                        .recessedWell(noteShape, isLight = !palette.isDark)
+                        .clip(noteShape)
+                        .background(palette.subtleGlassSurface)
+                        .border(0.6.dp, primaryColor.copy(alpha = 0.25f), noteShape)
                         .clickable { onOpenJournal() }
-                        .padding(10.dp)
+                        .padding(horizontal = 12.dp, vertical = 10.dp)
                 ) {
                     Row(
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalAlignment = Alignment.Top
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.Top,
+                        modifier = Modifier.height(IntrinsicSize.Min)
                     ) {
-                        Text(text = "“", fontSize = 14.sp, color = safeAccentText, fontWeight = FontWeight.Bold)
+                        Box(
+                            modifier = Modifier
+                                .width(3.dp)
+                                .fillMaxHeight()
+                                .clip(RoundedCornerShape(2.dp))
+                                .background(primaryColor.copy(alpha = 0.72f))
+                        )
                         Text(
                             text = cleanNotes,
                             fontFamily = appFont,
-                            fontSize = 12.sp,
+                            fontSize = 12.5.sp,
                             color = textColor,
-                            lineHeight = 16.sp,
+                            lineHeight = 17.sp,
                             modifier = Modifier.weight(1f)
                         )
                     }

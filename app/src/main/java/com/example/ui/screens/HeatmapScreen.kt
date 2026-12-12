@@ -37,7 +37,7 @@ import com.example.ui.components.LiquidGlassCard
 import com.example.ui.components.LiquidGlassPill
 import com.example.ui.components.LiquidGlassTier
 import com.example.ui.components.LocalEtchaPalette
-import com.example.ui.components.LocalFloatingDockBottomPadding
+import com.example.ui.components.rememberFloatingContentBottomPadding
 import com.example.worker.ReminderManager
 import java.time.Instant
 import java.time.LocalDate
@@ -112,8 +112,7 @@ fun HeatmapScreen(
     var selectedCellDate by remember { mutableStateOf<LocalDate?>(null) }
     var selectedCellEntries by remember { mutableStateOf<List<HabitEntry>>(emptyList()) }
 
-    val navBottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    val listBottomClearance = LocalFloatingDockBottomPadding.current + navBottomInset
+    val listBottomClearance = rememberFloatingContentBottomPadding()
 
     CompositionLocalProvider(LocalEtchaPalette provides palette) {
         if (showCellDetails && selectedCellDate != null) {

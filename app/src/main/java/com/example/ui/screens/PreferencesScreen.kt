@@ -24,7 +24,7 @@ import com.example.ui.HabitViewModel
 import com.example.ui.ThemeStyles
 import com.example.ui.TrackerConfig
 import com.example.ui.components.LocalEtchaPalette
-import com.example.ui.components.LocalFloatingDockBottomPadding
+import com.example.ui.components.rememberFloatingContentBottomPadding
 import com.example.worker.ReminderManager
 import java.io.File
 
@@ -117,8 +117,7 @@ fun PreferencesScreen(
         }
     }
 
-    val navBottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    val listBottomClearance = LocalFloatingDockBottomPadding.current + navBottomInset
+    val listBottomClearance = rememberFloatingContentBottomPadding()
 
     CompositionLocalProvider(LocalEtchaPalette provides palette) {
         Box(
@@ -133,17 +132,27 @@ fun PreferencesScreen(
                     .align(Alignment.TopCenter)
                     .testTag("preferences_lazy_column"),
                 contentPadding = PaddingValues(top = 12.dp, bottom = listBottomClearance),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 item(key = "pref_header") {
-                    Text(
-                        text = "Preferences",
-                        fontFamily = appFont,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 26.sp,
-                        color = textColor,
-                        modifier = Modifier.padding(vertical = 4.dp)
-                    )
+                    Column(
+                        modifier = Modifier.padding(vertical = 4.dp),
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+                        Text(
+                            text = "Preferences",
+                            fontFamily = appFont,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 26.sp,
+                            color = textColor
+                        )
+                        Text(
+                            text = "Themes, schedule rules, notifications & offline backups",
+                            fontFamily = appFont,
+                            fontSize = 12.sp,
+                            color = secondaryTextColor
+                        )
+                    }
                 }
 
                 item(key = "pref_appearance") {

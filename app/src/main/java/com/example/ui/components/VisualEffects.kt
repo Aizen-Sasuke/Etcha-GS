@@ -228,18 +228,18 @@ fun Modifier.recessedWell(
     wellTint: Color = Color.Transparent
 ): Modifier = this.drawWithCache {
     val outline = shape.createOutline(size, layoutDirection, this)
-    val topShadow = Color.Black.copy(alpha = if (isLight) 0.08f else 0.24f)
-    val bottomCatch = Color.White.copy(alpha = if (isLight) 0.36f else 0.08f)
+    val topShadow = Color.Black.copy(alpha = if (isLight) 0.09f else 0.28f)
+    val bottomCatch = Color.White.copy(alpha = if (isLight) 0.45f else 0.11f)
     val insetBrush = Brush.verticalGradient(
         0f to topShadow,
-        0.35f to Color.Transparent,
-        0.82f to Color.Transparent,
+        0.38f to Color.Transparent,
+        0.80f to Color.Transparent,
         1f to bottomCatch
     )
     val innerRim = Brush.verticalGradient(
-        0f to Color.Black.copy(alpha = if (isLight) 0.10f else 0.28f),
-        0.5f to Color.Transparent,
-        1f to Color.White.copy(alpha = if (isLight) 0.36f else 0.08f)
+        0f to Color.Black.copy(alpha = if (isLight) 0.11f else 0.30f),
+        0.52f to Color.Transparent,
+        1f to Color.White.copy(alpha = if (isLight) 0.44f else 0.12f)
     )
     val strokePx = 1.dp.toPx()
 

@@ -2,6 +2,7 @@ package com.example.ui.screens
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,6 +12,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.OutlinedButton
@@ -32,6 +35,7 @@ import com.example.ui.ThemeStyles
 import com.example.ui.components.LiquidGlassCard
 import com.example.ui.components.LiquidGlassTier
 import com.example.ui.components.LocalEtchaPalette
+import com.example.ui.components.recessedWell
 
 @Composable
 fun BehavioralInsightsSection(
@@ -72,10 +76,19 @@ fun BehavioralInsightsSection(
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Text(text = "🧠", fontSize = 18.sp)
-                    Column {
+                    Box(
+                        modifier = Modifier
+                            .size(36.dp)
+                            .clip(CircleShape)
+                            .background(primaryColor.copy(alpha = 0.14f))
+                            .border(0.5.dp, primaryColor.copy(alpha = 0.35f), CircleShape),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(text = "🧠", fontSize = 18.sp)
+                    }
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(
                             text = "Behavioral Insights",
                             fontFamily = appFont,
@@ -86,7 +99,7 @@ fun BehavioralInsightsSection(
                         Text(
                             text = "90-day correlation & weekday drop-off patterns",
                             fontFamily = appFont,
-                            fontSize = 11.sp,
+                            fontSize = 11.5.sp,
                             color = secondaryTextColor
                         )
                     }
@@ -120,10 +133,11 @@ fun BehavioralInsightsSection(
                         progress = { progress },
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(6.dp)
-                            .clip(RoundedCornerShape(3.dp)),
+                            .height(8.dp)
+                            .recessedWell(RoundedCornerShape(4.dp), isLight = isLight)
+                            .clip(RoundedCornerShape(4.dp)),
                         color = primaryColor,
-                        trackColor = borderColor.copy(alpha = 0.25f)
+                        trackColor = borderColor.copy(alpha = 0.32f)
                     )
                 }
             } else {

@@ -11,13 +11,17 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
 import androidx.compose.material3.windowsizeclass.calculateWindowSizeClass
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalView
+import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.ui.HabitViewModel
+import com.example.ui.ThemeStyles
 import com.example.ui.screens.MainContainer
 import com.example.ui.theme.MyApplicationTheme
 import com.example.worker.ReminderManager
@@ -73,6 +77,15 @@ class MainActivity : ComponentActivity() {
             val customPrimaryColor by viewModel.customPrimaryColor.collectAsStateWithLifecycle()
             val customBackgroundColor by viewModel.customBackgroundColor.collectAsStateWithLifecycle()
             val selectedFont by viewModel.selectedFont.collectAsStateWithLifecycle()
+            val isDark = ThemeStyles.isThemeDark(selectedTheme, customBackgroundColor)
+            val view = LocalView.current
+            if (!view.isInEditMode) {
+                SideEffect {
+                    val controller = WindowCompat.getInsetsController(window, view)
+                    controller.isAppearanceLightStatusBars = !isDark
+                    controller.isAppearanceLightNavigationBars = !isDark
+                }
+            }
 
             MyApplicationTheme(
                 selectedTheme = selectedTheme,

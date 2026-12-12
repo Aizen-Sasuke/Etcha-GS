@@ -57,10 +57,11 @@ fun AddTrackerSheet(
 ) {
     if (!visible) return
 
+    val palette = LocalEtchaPalette.current
     val onPrimaryColor = ThemeStyles.contrastOn(primaryColor)
     val accentTextColor = ThemeStyles.accentOnSurface(primaryColor, cardBgColor, fallbackInk = textColor)
-    val isLight = ThemeStyles.isLightColor(cardBgColor.copy(alpha = 1f))
-    val wellColor = ThemeStyles.getNeutralWellColor(selectedTheme)
+    val isLight = !palette.isDark
+    val wellColor = palette.neutralWell
 
     var newTitle by remember { mutableStateOf("") }
     var newIcon by remember { mutableStateOf("🎯") }

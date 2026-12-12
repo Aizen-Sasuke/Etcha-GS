@@ -94,8 +94,8 @@ fun UnifiedHabitSettingsSheet(
     }
     val onPrimaryColor = ThemeStyles.contrastOn(primaryColor)
     val accentTextColor = ThemeStyles.accentOnSurface(primaryColor, cardBgColor, fallbackInk = textColor)
-    val isLight = ThemeStyles.isLightColor(cardBgColor.copy(alpha = 1f))
-    val wellColor = ThemeStyles.getNeutralWellColor(selectedTheme)
+    val isLight = !palette.isDark
+    val wellColor = palette.neutralWell
     val dangerColor = ThemeStyles.semanticDangerColor(isLight)
 
     var selectedTab by remember(tracker.id, initialTab) { mutableIntStateOf(initialTab.coerceIn(0, 2)) }

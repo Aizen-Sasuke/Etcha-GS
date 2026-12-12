@@ -9,10 +9,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
 import androidx.test.core.app.ApplicationProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.data.AppDatabase
@@ -260,5 +262,68 @@ class LiquidGlassOverhaulTest {
         composeTestRule.onNodeWithText("📚 Evening Reading").assertIsDisplayed()
         composeTestRule.onNodeWithText("Finished two chapters").assertIsDisplayed()
         composeTestRule.onNodeWithText("tracker_9991234").assertDoesNotExist()
+    }
+
+    @Test
+    fun compactFabClearsFloatingDockAndExpandedRailShowsAllTabsCleanly() {
+        val db = AppDatabase.getDatabase(context)
+        runBlocking {
+            db.trackerDao().getAllTrackersList()
+            db.habitDao().insertPreference(PreferenceEntry("has_seen_onboarding", "true"))
+        }
+        val viewModel = createTestViewModel()
+        runBlocking { viewModel.awaitInitialized() }
+
+        composeTestRule.setContent {
+            MainContainer(
+                viewModel = viewModel,
+                windowWidthSizeClass = WindowWidthSizeClass.Compact
+            )
+        }
+        composeTestRule.waitForIdle()
+
+        val dockBounds = composeTestRule.onNodeWithTag("main_navigation_bar").fetchSemanticsNode().boundsInRoot
+        val fabBounds = composeTestRule.onNodeWithTag("floating_add_button").fetchSemanticsNode().boundsInRoot
+        assertTrue(
+            "Expected floating FAB bottom (${fabBounds.bottom}) to sit cleanly above dock top (${dockBounds.top})",
+            fabBounds.bottom <= dockBounds.top
+        )
+
+        // Verify Preferences bottom controls remain reachable on scroll
+        composeTestRule.onNodeWithTag("nav_settings").performClick()
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithTag("preferences_lazy_column")
+            .performScrollToNode(hasTestTag("pref_vacation_mode_card"))
+        composeTestRule.onNodeWithTag("pref_vacation_mode_card").assertIsDisplayed()
+
+        // Verify History & Analytics tabs render refined sections cleanly
+        composeTestRule.onNodeWithTag("nav_history").performClick()
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithText("History & Logs").assertIsDisplayed()
+
+        composeTestRule.onNodeWithTag("nav_analytics").performClick()
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithText("THIS MONTH'S CONSISTENCY").assertIsDisplayed()
+    }
+
+    @Test
+    fun expandedWindowShowsFloatingRailAndAllNavigationTargets() {
+        val db = AppDatabase.getDatabase(context)
+        runBlocking {
+            db.trackerDao().getAllTrackersList()
+            db.habitDao().insertPreference(PreferenceEntry("has_seen_onboarding", "true"))
+        }
+        val viewModel = createTestViewModel()
+        runBlocking { viewModel.awaitInitialized() }
+
+        composeTestRule.setContent {
+            MainContainer(
+                viewModel = viewModel,
+                windowWidthSizeClass = WindowWidthSizeClass.Expanded
+            )
+        }
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithTag("main_navigation_rail").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("floating_add_button").assertIsDisplayed()
     }
 }

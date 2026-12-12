@@ -86,90 +86,105 @@ internal object LiquidThemeResolver {
 
         when (category) {
             "glass", "elemental" -> {
-                val baseAlpha = (appTheme?.glassAlpha ?: 0.64f).coerceIn(0.50f, 0.85f)
+                val baseAlpha = (appTheme?.glassAlpha ?: 0.66f).coerceIn(0.52f, 0.85f)
                 glassSurface = rawCard.copy(alpha = baseAlpha)
-                elevatedGlassSurface = lerp(rawCard, background, 0.10f)
-                    .copy(alpha = (baseAlpha + 0.16f).coerceAtMost(0.88f))
-                subtleGlassSurface = rawCard.copy(alpha = (baseAlpha - 0.14f).coerceAtLeast(0.36f))
+                elevatedGlassSurface = lerp(rawCard, primary, if (isDark) 0.08f else 0.05f)
+                    .let { lerp(it, if (isDark) Color.White else Color.White, if (isDark) 0.05f else 0.20f) }
+                    .copy(alpha = (baseAlpha + 0.16f).coerceAtMost(0.90f))
+                subtleGlassSurface = rawCard.copy(alpha = (baseAlpha - 0.16f).coerceAtLeast(0.36f))
                 dockSurface = if (isDark) {
-                    lerp(modalSurface, primary, 0.08f).copy(alpha = 0.84f)
+                    lerp(modalSurface, primary, 0.08f).copy(alpha = 0.90f)
                 } else {
-                    lerp(modalSurface, Color.White, 0.38f).copy(alpha = 0.88f)
+                    lerp(modalSurface, Color.White, 0.44f).copy(alpha = 0.92f)
                 }
                 specularTopEdge = when (effectStyle) {
-                    "volcano_magma" -> Color(0xFFFFB284).copy(alpha = 0.42f)
-                    "frozen_liquid" -> Color(0xFFDFF6FF).copy(alpha = if (isDark) 0.50f else 0.88f)
-                    else -> if (isDark) Color.White.copy(alpha = 0.30f) else Color.White.copy(alpha = 0.88f)
+                    "volcano_magma" -> Color(0xFFFFBC94).copy(alpha = 0.48f)
+                    "frozen_liquid" -> Color(0xFFE3F7FF).copy(alpha = if (isDark) 0.54f else 0.90f)
+                    else -> if (isDark) {
+                        lerp(Color.White, primary, 0.16f).copy(alpha = 0.34f)
+                    } else {
+                        Color.White.copy(alpha = 0.90f)
+                    }
                 }
-                specularBottomEdge = border.copy(alpha = if (isDark) 0.34f else 0.40f)
+                specularBottomEdge = if (isDark) {
+                    lerp(border, Color.White, 0.08f).copy(alpha = 0.36f)
+                } else {
+                    border.copy(alpha = 0.36f)
+                }
                 ambientShadow = if (isDark) {
-                    Color.Black.copy(alpha = 0.40f)
+                    Color.Black.copy(alpha = 0.42f)
                 } else {
                     lerp(border, Color.Black, 0.25f).copy(alpha = 0.16f)
                 }
             }
             "light" -> {
-                glassSurface = lerp(rawCard, Color.White, 0.34f).copy(alpha = 0.86f)
-                elevatedGlassSurface = lerp(rawCard, Color.White, 0.48f).copy(alpha = 0.91f)
-                subtleGlassSurface = rawCard.copy(alpha = 0.64f)
-                dockSurface = lerp(rawCard, Color.White, 0.58f).copy(alpha = 0.90f)
-                specularTopEdge = Color.White.copy(alpha = 0.82f)
-                specularBottomEdge = border.copy(alpha = 0.28f)
+                glassSurface = lerp(rawCard, Color.White, 0.36f).copy(alpha = 0.86f)
+                elevatedGlassSurface = lerp(rawCard, Color.White, 0.54f).copy(alpha = 0.92f)
+                subtleGlassSurface = lerp(rawCard, background, 0.18f).copy(alpha = 0.62f)
+                dockSurface = lerp(rawCard, Color.White, 0.62f).copy(alpha = 0.92f)
+                specularTopEdge = Color.White.copy(alpha = 0.88f)
+                specularBottomEdge = border.copy(alpha = 0.30f)
                 ambientShadow = lerp(border, Color.Black, 0.30f).copy(alpha = 0.12f)
             }
             "retro" -> {
-                glassSurface = rawCard.copy(alpha = 0.85f)
-                elevatedGlassSurface = lerp(rawCard, primary, 0.06f).copy(alpha = 0.90f)
-                subtleGlassSurface = rawCard.copy(alpha = 0.62f)
-                dockSurface = lerp(rawCard, primary, 0.08f).copy(alpha = 0.90f)
-                specularTopEdge = lerp(Color.White, primary, 0.52f).copy(alpha = 0.32f)
-                specularBottomEdge = border.copy(alpha = 0.55f)
-                ambientShadow = Color.Black.copy(alpha = 0.45f)
+                glassSurface = rawCard.copy(alpha = 0.86f)
+                elevatedGlassSurface = lerp(rawCard, primary, 0.08f).copy(alpha = 0.92f)
+                subtleGlassSurface = rawCard.copy(alpha = 0.58f)
+                dockSurface = lerp(rawCard, primary, 0.09f).copy(alpha = 0.92f)
+                specularTopEdge = lerp(Color.White, primary, 0.46f).copy(alpha = 0.38f)
+                specularBottomEdge = border.copy(alpha = 0.50f)
+                ambientShadow = Color.Black.copy(alpha = 0.46f)
             }
             "vip" -> {
                 glassSurface = if (isDark) {
-                    lerp(rawCard, Color.White, 0.04f).copy(alpha = 0.83f)
+                    lerp(rawCard, Color.White, 0.05f).copy(alpha = 0.84f)
                 } else {
-                    lerp(rawCard, Color.White, 0.38f).copy(alpha = 0.86f)
+                    lerp(rawCard, Color.White, 0.40f).copy(alpha = 0.87f)
                 }
-                elevatedGlassSurface = lerp(rawCard, primary, 0.07f).copy(alpha = 0.90f)
-                subtleGlassSurface = rawCard.copy(alpha = 0.62f)
-                dockSurface = lerp(modalSurface, primary, 0.07f).copy(alpha = 0.90f)
-                specularTopEdge = lerp(Color.White, primary, 0.30f)
-                    .copy(alpha = if (isDark) 0.36f else 0.82f)
-                specularBottomEdge = border.copy(alpha = if (isDark) 0.42f else 0.35f)
-                ambientShadow = if (isDark) Color.Black.copy(alpha = 0.44f) else border.copy(alpha = 0.20f)
+                elevatedGlassSurface = lerp(rawCard, primary, 0.09f)
+                    .let { if (isDark) lerp(it, Color.White, 0.04f) else lerp(it, Color.White, 0.22f) }
+                    .copy(alpha = 0.92f)
+                subtleGlassSurface = rawCard.copy(alpha = 0.58f)
+                dockSurface = lerp(modalSurface, primary, 0.08f).copy(alpha = 0.92f)
+                specularTopEdge = lerp(Color.White, primary, 0.28f)
+                    .copy(alpha = if (isDark) 0.40f else 0.86f)
+                specularBottomEdge = border.copy(alpha = if (isDark) 0.40f else 0.34f)
+                ambientShadow = if (isDark) Color.Black.copy(alpha = 0.45f) else border.copy(alpha = 0.20f)
             }
             else -> { // "dark" or "custom"
                 glassSurface = if (isDark) {
-                    lerp(modalSurface, Color.White, 0.04f).copy(alpha = 0.84f)
+                    lerp(modalSurface, Color.White, 0.045f).copy(alpha = 0.84f)
                 } else {
-                    lerp(modalSurface, Color.White, 0.32f).copy(alpha = 0.86f)
+                    lerp(modalSurface, Color.White, 0.34f).copy(alpha = 0.86f)
                 }
                 elevatedGlassSurface = if (isDark) {
-                    lerp(modalSurface, Color.White, 0.07f).copy(alpha = 0.90f)
+                    lerp(modalSurface, primary, 0.06f).let { lerp(it, Color.White, 0.055f) }.copy(alpha = 0.91f)
                 } else {
-                    lerp(modalSurface, Color.White, 0.44f).copy(alpha = 0.91f)
+                    lerp(modalSurface, Color.White, 0.50f).copy(alpha = 0.92f)
                 }
-                subtleGlassSurface = modalSurface.copy(alpha = if (isDark) 0.60f else 0.64f)
+                subtleGlassSurface = modalSurface.copy(alpha = if (isDark) 0.56f else 0.60f)
                 dockSurface = if (isDark) {
-                    lerp(modalSurface, primary, 0.06f).copy(alpha = 0.89f)
+                    lerp(modalSurface, primary, 0.08f).copy(alpha = 0.91f)
                 } else {
-                    lerp(modalSurface, Color.White, 0.50f).copy(alpha = 0.90f)
+                    lerp(modalSurface, Color.White, 0.56f).copy(alpha = 0.92f)
                 }
                 specularTopEdge = if (isDark) {
-                    Color.White.copy(alpha = if (themeId == "matte_black") 0.18f else 0.24f)
+                    lerp(Color.White, primary, 0.16f).copy(alpha = if (themeId == "matte_black") 0.22f else 0.30f)
                 } else {
-                    Color.White.copy(alpha = 0.80f)
+                    Color.White.copy(alpha = 0.86f)
                 }
-                specularBottomEdge = if (isDark) Color.Black.copy(alpha = 0.45f) else border.copy(alpha = 0.30f)
-                ambientShadow = if (isDark) Color.Black.copy(alpha = 0.38f) else border.copy(alpha = 0.15f)
+                specularBottomEdge = if (isDark) {
+                    lerp(border, Color.Black, 0.32f).copy(alpha = 0.42f)
+                } else {
+                    border.copy(alpha = 0.28f)
+                }
+                ambientShadow = if (isDark) Color.Black.copy(alpha = 0.40f) else border.copy(alpha = 0.15f)
             }
         }
 
         val opaqueDockSurface = dockSurface.compositeOver(background)
         val dockAccent = ThemeStyles.accentOnSurface(primary, opaqueDockSurface, fallbackInk = textPrimary)
-        val dockSelectedFill = primary.copy(alpha = if (isDark) 0.22f else 0.16f)
+        val dockSelectedFill = primary.copy(alpha = if (isDark) 0.25f else 0.18f)
 
         return ResolvedThemePalette(
             isDark = isDark,

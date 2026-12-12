@@ -48,6 +48,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.ui.HabitViewModel
+import com.example.ui.ThemeData
 import com.example.ui.ThemeStyles
 import com.example.ui.components.LiquidGlassCard
 import com.example.ui.components.LiquidGlassTier
@@ -212,7 +213,7 @@ fun OnboardingModal(
                                     title = "Personalized & 100% Offline",
                                     subtitle = "Tailor every visual aspect. Your data is stored strictly on your device in local SQLite with full export capabilities.",
                                     bulletPoints = listOf(
-                                        "🎭 Curated Themes" to "39 crafted themes & Liquid Glass depth",
+                                        "🎭 Curated Themes" to "${ThemeData.ALL_THEMES.size} crafted themes & Liquid Glass depth",
                                         "⚡ Home Screen Widget" to "Check in with 1 tap directly from launcher",
                                         "🔒 Total Privacy" to "Zero accounts, zero trackers, offline backup"
                                     ),

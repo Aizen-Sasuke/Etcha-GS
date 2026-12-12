@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -98,11 +99,12 @@ fun WeeklyConsistencyChartCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column(modifier = Modifier.weight(1f)) {
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
                         text = "12-WEEK SCHEDULE ADHERENCE",
                         fontFamily = appFont,
-                        fontSize = 11.sp,
+                        fontSize = 11.5.sp,
+                        letterSpacing = 0.5.sp,
                         fontWeight = FontWeight.Bold,
                         color = secondaryTextColor
                     )
@@ -113,16 +115,17 @@ fun WeeklyConsistencyChartCard(
                             "Schedule-aware consistency (tap a bar)"
                         },
                         fontFamily = appFont,
-                        fontSize = 12.sp,
+                        fontSize = 12.5.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = if (inspected != null) accentText else textColor
                     )
                 }
                 Box(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(primaryColor.copy(alpha = 0.16f))
-                        .padding(horizontal = 10.dp, vertical = 4.dp)
+                        .clip(RoundedCornerShape(9.dp))
+                        .background(primaryColor.copy(alpha = 0.18f))
+                        .border(0.6.dp, primaryColor.copy(alpha = 0.35f), RoundedCornerShape(9.dp))
+                        .padding(horizontal = 10.dp, vertical = 5.dp)
                 ) {
                     Text(
                         text = "$avgPct% avg",
@@ -135,37 +138,41 @@ fun WeeklyConsistencyChartCard(
             }
 
             val reveal = barReveal.value
+            val midLabel = remember(points) {
+                points.getOrNull(points.size / 2)?.weekLabel ?: ""
+            }
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(92.dp),
-                horizontalArrangement = Arrangement.spacedBy(5.dp),
+                    .height(100.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalAlignment = Alignment.Bottom
             ) {
                 points.forEachIndexed { idx, pt ->
                     val isSel = selectedWeekIdx == idx
                     val heightFrac = ((pt.completionPercent / 100f).coerceIn(0.06f, 1f)) * reveal
-                    Column(
+                    Box(
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxHeight()
                             .clip(RoundedCornerShape(6.dp))
+                            .background(borderColor.copy(alpha = 0.16f))
                             .testTag("weekly_bar_$idx")
                             .clickable { selectedWeekIdx = if (isSel) null else idx },
-                        verticalArrangement = Arrangement.Bottom,
-                        horizontalAlignment = Alignment.CenterHorizontally
+                        contentAlignment = Alignment.BottomCenter
                     ) {
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .fillMaxHeight(heightFrac)
-                                .clip(RoundedCornerShape(topStart = 5.dp, topEnd = 5.dp, bottomStart = 3.dp, bottomEnd = 3.dp))
+                                .clip(RoundedCornerShape(topStart = 5.dp, topEnd = 5.dp, bottomStart = 4.dp, bottomEnd = 4.dp))
                                 .background(
                                     when {
                                         isSel -> primaryColor
-                                        pt.completionPercent >= 80 -> primaryColor.copy(alpha = 0.78f)
-                                        pt.completionPercent >= 40 -> primaryColor.copy(alpha = 0.45f)
-                                        else -> borderColor.copy(alpha = 0.45f)
+                                        pt.completionPercent >= 80 -> primaryColor.copy(alpha = 0.88f)
+                                        pt.completionPercent >= 40 -> primaryColor.copy(alpha = 0.62f)
+                                        pt.completionPercent > 0 -> primaryColor.copy(alpha = 0.42f)
+                                        else -> borderColor.copy(alpha = 0.36f)
                                     }
                                 )
                         )
@@ -180,13 +187,24 @@ fun WeeklyConsistencyChartCard(
                 Text(
                     text = points.first().weekLabel,
                     fontFamily = appFont,
-                    fontSize = 10.sp,
+                    fontSize = 10.5.sp,
+                    fontWeight = FontWeight.Medium,
                     color = secondaryTextColor
                 )
+                if (midLabel.isNotBlank()) {
+                    Text(
+                        text = midLabel,
+                        fontFamily = appFont,
+                        fontSize = 10.5.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = secondaryTextColor
+                    )
+                }
                 Text(
                     text = "This week",
                     fontFamily = appFont,
-                    fontSize = 10.sp,
+                    fontSize = 10.5.sp,
+                    fontWeight = FontWeight.Medium,
                     color = secondaryTextColor
                 )
             }
@@ -244,7 +262,8 @@ fun MoodAndRhythmBreakdownCard(
                         Text(
                             text = "CHECK-IN RHYTHM",
                             fontFamily = appFont,
-                            fontSize = 11.sp,
+                            fontSize = 11.5.sp,
+                            letterSpacing = 0.5.sp,
                             fontWeight = FontWeight.Bold,
                             color = secondaryTextColor
                         )
@@ -252,7 +271,7 @@ fun MoodAndRhythmBreakdownCard(
                             Text(
                                 text = "Peak: ${peakWindow.icon} ${peakWindow.label}",
                                 fontFamily = appFont,
-                                fontSize = 11.sp,
+                                fontSize = 11.5.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = accentText
                             )
@@ -269,28 +288,28 @@ fun MoodAndRhythmBreakdownCard(
                                 modifier = Modifier
                                     .weight(1f)
                                     .clip(RoundedCornerShape(12.dp))
-                                    .background(if (isPeak) primaryColor.copy(alpha = 0.14f) else palette.subtleGlassSurface)
+                                    .background(if (isPeak) primaryColor.copy(alpha = 0.16f) else palette.subtleGlassSurface)
                                     .border(
-                                        width = if (isPeak) 1.dp else 0.5.dp,
-                                        color = if (isPeak) primaryColor.copy(alpha = 0.5f) else borderColor,
+                                        width = if (isPeak) 1.dp else 0.6.dp,
+                                        color = if (isPeak) primaryColor.copy(alpha = 0.55f) else borderColor,
                                         shape = RoundedCornerShape(12.dp)
                                     )
-                                    .padding(vertical = 8.dp, horizontal = 6.dp),
+                                    .padding(vertical = 10.dp, horizontal = 6.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(2.dp)
+                                verticalArrangement = Arrangement.spacedBy(3.dp)
                             ) {
                                 Text(text = slot.icon, fontSize = 15.sp)
                                 Text(
                                     text = "${(slot.fraction * 100).roundToInt()}%",
                                     fontFamily = appFont,
-                                    fontSize = 12.sp,
+                                    fontSize = 12.5.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = if (isPeak) accentText else textColor
                                 )
                                 Text(
                                     text = slot.label,
                                     fontFamily = appFont,
-                                    fontSize = 10.sp,
+                                    fontSize = 10.5.sp,
                                     color = secondaryTextColor,
                                     maxLines = 1
                                 )
@@ -300,13 +319,21 @@ fun MoodAndRhythmBreakdownCard(
                 }
             }
 
+            if (timeOfDay.isNotEmpty() && moods.isNotEmpty()) {
+                HorizontalDivider(
+                    color = borderColor.copy(alpha = 0.45f),
+                    thickness = 0.6.dp
+                )
+            }
+
             if (moods.isNotEmpty()) {
                 val reveal = moodReveal.value
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
                         text = "MOOD TAGS ON CHECK-INS",
                         fontFamily = appFont,
-                        fontSize = 11.sp,
+                        fontSize = 11.5.sp,
+                        letterSpacing = 0.5.sp,
                         fontWeight = FontWeight.Bold,
                         color = secondaryTextColor
                     )
@@ -315,23 +342,23 @@ fun MoodAndRhythmBreakdownCard(
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            Text(text = mood.emoji, fontSize = 15.sp)
+                            Text(text = mood.emoji, fontSize = 16.sp)
                             LinearProgressIndicator(
                                 progress = { frac },
                                 modifier = Modifier
                                     .weight(1f)
-                                    .height(7.dp)
+                                    .height(8.dp)
                                     .recessedWell(RoundedCornerShape(4.dp), isLight = isLight)
                                     .clip(RoundedCornerShape(4.dp)),
                                 color = primaryColor,
-                                trackColor = borderColor.copy(alpha = 0.25f)
+                                trackColor = borderColor.copy(alpha = 0.32f)
                             )
                             Text(
                                 text = "${mood.count} (${(mood.fraction * 100).roundToInt()}%)",
                                 fontFamily = appFont,
-                                fontSize = 11.sp,
+                                fontSize = 11.5.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = secondaryTextColor
                             )

@@ -66,10 +66,10 @@ fun FocusTimerSheet(
     if (!session.isSheetVisible) return
 
     val palette = LocalEtchaPalette.current
-    val isLight = ThemeStyles.isLightTheme(selectedTheme)
+    val isLight = !palette.isDark
     val onPrimary = ThemeStyles.contrastOn(primaryColor)
     val primaryAccent = ThemeStyles.accentOnSurface(primaryColor, cardBgColor.copy(alpha = 1f), fallbackInk = textColor)
-    val wellColor = ThemeStyles.getNeutralWellColor(selectedTheme)
+    val wellColor = palette.neutralWell
     val haptic = LocalHapticFeedback.current
     var nowEpochMs by remember { mutableLongStateOf(System.currentTimeMillis()) }
     var autoCompletedTargetEpoch by remember { mutableLongStateOf(0L) }

@@ -67,7 +67,7 @@ fun CompactStatsCard(
                 text = title,
                 fontFamily = appFont,
                 fontSize = 11.5.sp,
-                fontWeight = FontWeight.Normal,
+                fontWeight = FontWeight.SemiBold,
                 color = secondaryTextColor,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
@@ -77,7 +77,8 @@ fun CompactStatsCard(
                 text = value,
                 fontFamily = appFont,
                 fontSize = 27.sp,
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.ExtraBold,
+                letterSpacing = (-0.5).sp,
                 color = textColor,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
@@ -86,8 +87,9 @@ fun CompactStatsCard(
             Text(
                 text = subtitle,
                 fontFamily = appFont,
-                color = secondaryTextColor.copy(alpha = 0.85f),
-                fontSize = 10.sp,
+                color = secondaryTextColor,
+                fontWeight = FontWeight.Medium,
+                fontSize = 11.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -115,29 +117,29 @@ fun FilterSelector(
         horizontalArrangement = Arrangement.spacedBy(4.dp),
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
-            .recessedWell(RoundedCornerShape(10.dp), isLight = isLight)
-            .clip(RoundedCornerShape(10.dp))
+            .recessedWell(RoundedCornerShape(11.dp), isLight = isLight)
+            .clip(RoundedCornerShape(11.dp))
             .background(palette.subtleGlassSurface)
-            .border(0.5.dp, borderColor, RoundedCornerShape(10.dp))
-            .padding(2.dp)
+            .border(0.6.dp, borderColor, RoundedCornerShape(11.dp))
+            .padding(3.dp)
     ) {
         listOf("all" to "All time", "year" to "This year").forEach { (id, label) ->
             val isSelected = selected == id
             Box(
                 modifier = Modifier
-                    .heightIn(min = 32.dp)
+                    .heightIn(min = 36.dp)
                     .clip(RoundedCornerShape(8.dp))
-                    .background(if (isSelected) primaryColor.copy(alpha = 0.18f) else Color.Transparent)
+                    .background(if (isSelected) primaryColor else Color.Transparent)
                     .clickable { onSelect(id) }
-                    .padding(horizontal = 10.dp, vertical = 6.dp),
+                    .padding(horizontal = 12.dp, vertical = 6.dp),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
                     text = label,
                     fontFamily = appFont,
-                    fontSize = 11.sp,
+                    fontSize = 11.5.sp,
                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                    color = if (isSelected) accentTextColor else secondaryTextColor
+                    color = if (isSelected) palette.onPrimary else secondaryTextColor
                 )
             }
         }

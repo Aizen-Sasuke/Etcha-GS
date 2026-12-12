@@ -19,14 +19,11 @@ import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -34,6 +31,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Star
@@ -67,11 +65,11 @@ import com.example.ui.components.AnimatedNumberText
 import com.example.ui.components.LiquidGlassCard
 import com.example.ui.components.LiquidGlassTier
 import com.example.ui.components.LocalEtchaPalette
-import com.example.ui.components.LocalFloatingDockBottomPadding
 import com.example.ui.components.LocalReducedMotion
 import com.example.ui.components.MotionSpecs
 import com.example.ui.components.liquidGlassSurface
 import com.example.ui.components.recessedWell
+import com.example.ui.components.rememberFloatingContentBottomPadding
 import java.util.Locale
 
 private val WEEKLY_MILESTONES = listOf(
@@ -168,8 +166,7 @@ fun ReportScreen(
         (analytics.currentMonthLoggedDays.toFloat() / analytics.daysInCurrentMonth.coerceAtLeast(1).toFloat()).coerceIn(0f, 1f)
     }
     val monthPercent = remember(monthProgressFraction) { (monthProgressFraction * 100).toInt() }
-    val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    val listBottomClearance = LocalFloatingDockBottomPadding.current + navBottom
+    val listBottomClearance = rememberFloatingContentBottomPadding()
 
     CompositionLocalProvider(LocalEtchaPalette provides palette) {
         Box(modifier = modifier.fillMaxSize()) {
@@ -177,7 +174,8 @@ fun ReportScreen(
                 LazyRow(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 6.dp),
+                        .padding(vertical = 6.dp),
+                    contentPadding = PaddingValues(horizontal = 16.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -187,31 +185,31 @@ fun ReportScreen(
                         val chipShape = RoundedCornerShape(14.dp)
                         Box(
                             modifier = Modifier
-                                .heightIn(min = 40.dp)
+                                .heightIn(min = 44.dp)
                                 .clip(chipShape)
                                 .liquidGlassSurface(
                                     shape = chipShape,
                                     palette = palette,
                                     tier = if (isSelected) LiquidGlassTier.ELEVATED else LiquidGlassTier.SUBTLE,
-                                    overrideFill = if (isSelected) primaryColor.copy(alpha = 0.2f) else palette.glassSurface
+                                    overrideFill = if (isSelected) primaryColor.copy(alpha = 0.22f) else palette.glassSurface
                                 )
                                 .then(
-                                    if (isSelected) Modifier.border(1.4.dp, primaryColor, chipShape)
+                                    if (isSelected) Modifier.border(1.5.dp, primaryColor, chipShape)
                                     else Modifier
                                 )
                                 .clickable { viewModel.selectReportTracker(tracker.id) }
-                                .padding(horizontal = 12.dp, vertical = 8.dp),
+                                .padding(horizontal = 14.dp, vertical = 8.dp),
                             contentAlignment = Alignment.Center
                         ) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
-                                Text(text = if (isArchived) "📦 ${tracker.icon}" else tracker.icon, fontSize = 13.sp)
+                                Text(text = if (isArchived) "📦 ${tracker.icon}" else tracker.icon, fontSize = 14.sp)
                                 Text(
                                     text = if (isArchived) "${tracker.title} (Archived)" else tracker.title,
                                     fontFamily = appFont,
-                                    fontSize = 12.sp,
+                                    fontSize = 12.5.sp,
                                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                                     color = if (isSelected) accentTextColor else (if (isArchived) secondaryTextColor else textColor)
                                 )
@@ -325,9 +323,9 @@ fun ReportScreen(
 
                         LazyColumn(
                             modifier = Modifier.fillMaxSize(),
-                            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = listBottomClearance),
+                            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = listBottomClearance),
                             horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(16.dp)
+                            verticalArrangement = Arrangement.spacedBy(18.dp)
                         ) {
                             item(key = "stats_grid") {
                                 Column(
@@ -405,7 +403,7 @@ fun ReportScreen(
                             item(key = "month_consistency") {
                                 LiquidGlassCard(
                                     palette = palette,
-                                    tier = LiquidGlassTier.CARD,
+                                    tier = LiquidGlassTier.ELEVATED,
                                     shape = RoundedCornerShape(20.dp),
                                     contentPadding = PaddingValues(16.dp),
                                     modifier = Modifier
@@ -417,19 +415,20 @@ fun ReportScreen(
                                         horizontalArrangement = Arrangement.SpaceBetween,
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
-                                        Column {
+                                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                             Text(
                                                 text = "THIS MONTH'S CONSISTENCY",
                                                 fontFamily = appFont,
                                                 fontWeight = FontWeight.Bold,
-                                                fontSize = 11.sp,
+                                                fontSize = 11.5.sp,
+                                                letterSpacing = 0.5.sp,
                                                 color = secondaryTextColor
                                             )
                                             Text(
                                                 text = "${analytics.currentMonthLoggedDays} of ${analytics.daysInCurrentMonth} days logged",
                                                 fontFamily = appFont,
                                                 fontWeight = FontWeight.SemiBold,
-                                                fontSize = 14.sp,
+                                                fontSize = 14.5.sp,
                                                 color = textColor
                                             )
                                         }
@@ -438,11 +437,11 @@ fun ReportScreen(
                                             suffix = "%",
                                             fontFamily = appFont,
                                             fontWeight = FontWeight.Black,
-                                            fontSize = 22.sp,
+                                            fontSize = 24.sp,
                                             color = accentTextColor
                                         )
                                     }
-                                    Spacer(modifier = Modifier.height(10.dp))
+                                    Spacer(modifier = Modifier.height(12.dp))
                                     val animatedMonthProgress = if (reducedMotion) {
                                         monthProgressFraction
                                     } else {
@@ -456,11 +455,11 @@ fun ReportScreen(
                                         progress = { animatedMonthProgress },
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .height(6.dp)
-                                            .recessedWell(RoundedCornerShape(3.dp), isLight = isLight)
-                                            .clip(RoundedCornerShape(3.dp)),
+                                            .height(8.dp)
+                                            .recessedWell(RoundedCornerShape(4.dp), isLight = isLight)
+                                            .clip(RoundedCornerShape(4.dp)),
                                         color = primaryColor,
-                                        trackColor = borderColor.copy(alpha = if (isLight) 0.4f else 0.25f)
+                                        trackColor = borderColor.copy(alpha = if (isLight) 0.45f else 0.34f)
                                     )
                                 }
                             }
@@ -482,12 +481,12 @@ fun ReportScreen(
                             item(key = "milestones_section") {
                                 Column(
                                     modifier = Modifier.fillMaxWidth().widthIn(max = maxContentWidth),
-                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                                    verticalArrangement = Arrangement.spacedBy(10.dp)
                                 ) {
                                     Row(
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .padding(vertical = 4.dp),
+                                            .padding(top = 2.dp),
                                         horizontalArrangement = Arrangement.SpaceBetween,
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
@@ -496,38 +495,47 @@ fun ReportScreen(
                                             fontFamily = appFont,
                                             fontWeight = FontWeight.Bold,
                                             fontSize = 12.sp,
+                                            letterSpacing = 0.6.sp,
                                             color = secondaryTextColor
                                         )
-                                        Text(
-                                            text = "$unlockedCount / ${milestonesList.size} unlocked",
-                                            fontFamily = appFont,
-                                            fontSize = 12.sp,
-                                            fontWeight = FontWeight.SemiBold,
-                                            color = accentTextColor
-                                        )
+                                        Box(
+                                            modifier = Modifier
+                                                .clip(RoundedCornerShape(10.dp))
+                                                .background(primaryColor.copy(alpha = 0.14f))
+                                                .padding(horizontal = 10.dp, vertical = 4.dp)
+                                        ) {
+                                            Text(
+                                                text = "$unlockedCount / ${milestonesList.size} unlocked",
+                                                fontFamily = appFont,
+                                                fontSize = 11.5.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                color = accentTextColor
+                                            )
+                                        }
                                     }
 
                                     LazyRow(
                                         modifier = Modifier.fillMaxWidth(),
+                                        contentPadding = PaddingValues(end = 8.dp),
                                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                                     ) {
                                         items(milestonesList, key = { it.id }) { milestone ->
                                             val isUnlocked = effectiveStreak >= milestone.targetDays
                                             val progress = (effectiveStreak.toFloat() / milestone.targetDays.toFloat()).coerceIn(0f, 1f)
-                                            val badgeBg = if (isUnlocked) primaryColor.copy(alpha = 0.22f) else neutralWellColor
-                                            val cardShape = RoundedCornerShape(16.dp)
+                                            val badgeBg = if (isUnlocked) primaryColor.copy(alpha = 0.24f) else neutralWellColor
+                                            val cardShape = RoundedCornerShape(18.dp)
 
                                             LiquidGlassCard(
                                                 palette = palette,
                                                 tier = if (isUnlocked) LiquidGlassTier.ELEVATED else LiquidGlassTier.CARD,
                                                 shape = cardShape,
                                                 overrideFill = if (isUnlocked) primaryColor.copy(alpha = 0.14f) else null,
-                                                contentPadding = PaddingValues(12.dp),
+                                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 14.dp),
                                                 modifier = Modifier
-                                                    .width(136.dp)
-                                                    .heightIn(min = 136.dp)
+                                                    .width(142.dp)
+                                                    .heightIn(min = 152.dp)
                                                     .then(
-                                                        if (isUnlocked) Modifier.border(1.2.dp, primaryColor.copy(alpha = 0.55f), cardShape)
+                                                        if (isUnlocked) Modifier.border(1.3.dp, primaryColor.copy(alpha = 0.6f), cardShape)
                                                         else Modifier
                                                     )
                                             ) {
@@ -541,7 +549,7 @@ fun ReportScreen(
                                                         progress = progress,
                                                         isUnlocked = isUnlocked,
                                                         primaryColor = primaryColor,
-                                                        trackColor = borderColor.copy(alpha = 0.35f),
+                                                        trackColor = borderColor.copy(alpha = 0.4f),
                                                         badgeBgColor = badgeBg
                                                     )
 
@@ -549,8 +557,18 @@ fun ReportScreen(
                                                         text = milestone.title,
                                                         fontFamily = appFont,
                                                         fontWeight = FontWeight.Bold,
-                                                        fontSize = 12.sp,
+                                                        fontSize = 12.5.sp,
                                                         color = textColor,
+                                                        textAlign = TextAlign.Center,
+                                                        maxLines = 1,
+                                                        overflow = TextOverflow.Ellipsis
+                                                    )
+
+                                                    Text(
+                                                        text = milestone.description,
+                                                        fontFamily = appFont,
+                                                        fontSize = 10.sp,
+                                                        color = secondaryTextColor,
                                                         textAlign = TextAlign.Center,
                                                         maxLines = 1,
                                                         overflow = TextOverflow.Ellipsis
@@ -559,14 +577,15 @@ fun ReportScreen(
                                                     if (isUnlocked) {
                                                         Box(
                                                             modifier = Modifier
-                                                                .clip(RoundedCornerShape(6.dp))
+                                                                .clip(RoundedCornerShape(7.dp))
                                                                 .background(primaryColor)
-                                                                .padding(horizontal = 8.dp, vertical = 2.dp)
+                                                                .padding(horizontal = 8.dp, vertical = 3.dp)
                                                         ) {
                                                             Text(
                                                                 text = "UNLOCKED",
                                                                 fontFamily = appFont,
                                                                 fontSize = 9.sp,
+                                                                letterSpacing = 0.5.sp,
                                                                 fontWeight = FontWeight.Bold,
                                                                 color = onPrimaryColor,
                                                                 maxLines = 1
@@ -576,7 +595,8 @@ fun ReportScreen(
                                                         Text(
                                                             text = if (isWeeklyQuota) "$effectiveStreak / ${milestone.targetDays} wks" else "$effectiveStreak / ${milestone.targetDays} d",
                                                             fontFamily = appFont,
-                                                            fontSize = 10.sp,
+                                                            fontSize = 10.5.sp,
+                                                            fontWeight = FontWeight.SemiBold,
                                                             color = secondaryTextColor,
                                                             maxLines = 1,
                                                             overflow = TextOverflow.Ellipsis
@@ -597,7 +617,7 @@ fun ReportScreen(
                                     Row(
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .padding(vertical = 4.dp),
+                                            .padding(top = 2.dp),
                                         horizontalArrangement = Arrangement.SpaceBetween,
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
@@ -605,7 +625,8 @@ fun ReportScreen(
                                             text = "MONTHLY TREND",
                                             fontFamily = appFont,
                                             fontWeight = FontWeight.Bold,
-                                            fontSize = 13.sp,
+                                            fontSize = 12.sp,
+                                            letterSpacing = 0.6.sp,
                                             color = secondaryTextColor
                                         )
 
@@ -649,7 +670,7 @@ fun ReportScreen(
                                     Row(
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .padding(vertical = 4.dp),
+                                            .padding(top = 2.dp),
                                         horizontalArrangement = Arrangement.SpaceBetween,
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
@@ -657,7 +678,8 @@ fun ReportScreen(
                                             text = "BY DAY OF WEEK",
                                             fontFamily = appFont,
                                             fontWeight = FontWeight.Bold,
-                                            fontSize = 13.sp,
+                                            fontSize = 12.sp,
+                                            letterSpacing = 0.6.sp,
                                             color = secondaryTextColor
                                         )
 
@@ -718,9 +740,10 @@ fun ReportScreen(
                                         text = "PATTERNS & INSIGHTS",
                                         fontFamily = appFont,
                                         fontWeight = FontWeight.Bold,
-                                        fontSize = 13.sp,
+                                        fontSize = 12.sp,
+                                        letterSpacing = 0.6.sp,
                                         color = secondaryTextColor,
-                                        modifier = Modifier.padding(vertical = 4.dp)
+                                        modifier = Modifier.padding(top = 2.dp)
                                     )
 
                                     LiquidGlassCard(
@@ -733,21 +756,30 @@ fun ReportScreen(
                                         Row(
                                             modifier = Modifier.fillMaxWidth(),
                                             verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(16.dp)
+                                            horizontalArrangement = Arrangement.spacedBy(14.dp)
                                         ) {
-                                            Icon(
-                                                imageVector = Icons.Default.Star,
-                                                contentDescription = "Highlight Icon",
-                                                tint = accentTextColor,
-                                                modifier = Modifier.size(24.dp)
-                                            )
+                                            Box(
+                                                modifier = Modifier
+                                                    .size(38.dp)
+                                                    .clip(CircleShape)
+                                                    .background(primaryColor.copy(alpha = 0.14f))
+                                                    .border(0.5.dp, primaryColor.copy(alpha = 0.35f), CircleShape),
+                                                contentAlignment = Alignment.Center
+                                            ) {
+                                                Icon(
+                                                    imageVector = Icons.Default.Star,
+                                                    contentDescription = "Highlight Icon",
+                                                    tint = accentTextColor,
+                                                    modifier = Modifier.size(20.dp)
+                                                )
+                                            }
                                             Text(
                                                 text = analytics.annualInsights,
                                                 fontFamily = appFont,
                                                 fontSize = 13.sp,
                                                 fontWeight = FontWeight.Medium,
                                                 color = textColor,
-                                                lineHeight = 18.sp,
+                                                lineHeight = 19.sp,
                                                 modifier = Modifier.weight(1f)
                                             )
                                         }

@@ -13,13 +13,17 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.union
@@ -34,18 +38,23 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.R
 import com.example.ui.HabitViewModel
 import com.example.ui.ThemeStyles
+import com.example.ui.components.FloatingNavClearance
 import com.example.ui.components.LiquidAmbientBackdrop
 import com.example.ui.components.LiquidGlassFloatingDock
 import com.example.ui.components.LiquidGlassFloatingRail
@@ -103,10 +112,35 @@ fun MainContainer(
         )
     }
 
+    val navBarBottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    var measuredCompactDockHeight by remember { mutableStateOf(0.dp) }
+    val effectiveCompactDockHeight = maxOf(measuredCompactDockHeight, navBarBottomInset + 82.dp)
+
+    val navClearance = remember(isExpandedLayout, navBarBottomInset, effectiveCompactDockHeight) {
+        if (isExpandedLayout) {
+            val expandedContentBottom = navBarBottomInset + 24.dp
+            val expandedFabOffset = navBarBottomInset + 20.dp
+            FloatingNavClearance(
+                contentBottomPadding = expandedContentBottom,
+                fabBottomOffset = expandedFabOffset,
+                fabScrollClearance = expandedFabOffset + 56.dp + 16.dp
+            )
+        } else {
+            val compactContentBottom = effectiveCompactDockHeight + 22.dp
+            val compactFabOffset = effectiveCompactDockHeight + 12.dp
+            FloatingNavClearance(
+                contentBottomPadding = compactContentBottom,
+                fabBottomOffset = compactFabOffset,
+                fabScrollClearance = compactFabOffset + 56.dp + 16.dp
+            )
+        }
+    }
+
     ProvideEtchaDesignLocals(
         palette = palette,
         reducedMotion = systemReducedMotion,
-        floatingDockBottomPadding = if (isExpandedLayout) 28.dp else 108.dp
+        floatingDockBottomPadding = navClearance.contentBottomPadding,
+        floatingNavClearance = navClearance
     ) {
         LiquidAmbientBackdrop(
             selectedTheme = selectedTheme,
@@ -115,15 +149,20 @@ fun MainContainer(
             animateMotion = ambientMotionEnabled,
             modifier = modifier.fillMaxSize()
         ) {
-            val topHorizontalSafeInsets = WindowInsets.statusBars
+            val compactSafeInsets = WindowInsets.statusBars
                 .union(WindowInsets.displayCutout)
+                .union(WindowInsets.navigationBars.only(WindowInsetsSides.Horizontal))
                 .only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
+
+            val expandedHorizontalSafeInsets = WindowInsets.displayCutout
+                .union(WindowInsets.navigationBars)
+                .only(WindowInsetsSides.Horizontal)
 
             if (isExpandedLayout) {
                 Row(
                     modifier = Modifier
                         .fillMaxSize()
-                        .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal))
+                        .windowInsetsPadding(expandedHorizontalSafeInsets)
                 ) {
                     LiquidGlassFloatingRail(
                         items = navItems,
@@ -133,7 +172,7 @@ fun MainContainer(
                         palette = palette,
                         modifier = Modifier
                             .statusBarsPadding()
-                            .navigationBarsPadding()
+                            .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom))
                     )
 
                     Box(
@@ -164,7 +203,7 @@ fun MainContainer(
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
-                            .windowInsetsPadding(topHorizontalSafeInsets)
+                            .windowInsetsPadding(compactSafeInsets)
                     ) {
                         MainTabContent(
                             activeTab = activeTab,
@@ -183,12 +222,36 @@ fun MainContainer(
                         )
                     }
 
+                    // Soft edge-feathering scrim behind the floating dock so scrolling content stays quiet beneath glass
+                    Spacer(
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .fillMaxWidth()
+                            .height(effectiveCompactDockHeight + 24.dp)
+                            .drawWithCache {
+                                val scrimBrush = Brush.verticalGradient(
+                                    0f to Color.Transparent,
+                                    0.42f to palette.background.copy(alpha = 0.56f),
+                                    0.82f to palette.background.copy(alpha = 0.86f),
+                                    1f to palette.background.copy(alpha = 0.94f)
+                                )
+                                onDrawBehind {
+                                    drawRect(brush = scrimBrush)
+                                }
+                            }
+                    )
+
                     LiquidGlassFloatingDock(
                         items = navItems,
                         selectedIndex = activeTab,
                         onSelect = { activeTab = it },
                         appFont = appFont,
                         palette = palette,
+                        onDockHeightMeasured = { measured ->
+                            if (measured != measuredCompactDockHeight) {
+                                measuredCompactDockHeight = measured
+                            }
+                        },
                         modifier = Modifier.align(Alignment.BottomCenter)
                     )
                 }

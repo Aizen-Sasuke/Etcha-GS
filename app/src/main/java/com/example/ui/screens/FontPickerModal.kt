@@ -150,11 +150,17 @@ fun FontPickerModal(
                             Spacer(modifier = Modifier.size(48.dp))
                         }
 
+                        val navBarBottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
                         LazyColumn(
                             modifier = Modifier
                                 .fillMaxSize()
                                 .testTag("font_picker_list"),
-                            contentPadding = PaddingValues(16.dp),
+                            contentPadding = PaddingValues(
+                                start = 16.dp,
+                                top = 16.dp,
+                                end = 16.dp,
+                                bottom = 16.dp + navBarBottomInset
+                            ),
                             verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
                             item(key = "font_specimen_hero") {

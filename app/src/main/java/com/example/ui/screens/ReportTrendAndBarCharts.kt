@@ -97,7 +97,8 @@ fun InteractiveMonthlyTrendChart(
     val axisStyle = remember(secondaryTextColor, appFont) {
         TextStyle(
             color = secondaryTextColor,
-            fontSize = 10.sp,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.Medium,
             fontFamily = appFont
         )
     }
@@ -149,7 +150,7 @@ fun InteractiveMonthlyTrendChart(
                 .testTag("monthly_trend_chart")
                 .pointerInput(dataPoints) {
                     if (dataPoints.isEmpty()) return@pointerInput
-                    val leftMargin = 54f
+                    val leftMargin = 60f
                     val chartWidth = (size.width - leftMargin).coerceAtLeast(1f)
                     detectTapGestures { offset ->
                         val relX = ((offset.x - leftMargin) / chartWidth).coerceIn(0f, 1f)
@@ -159,7 +160,7 @@ fun InteractiveMonthlyTrendChart(
                 }
                 .pointerInput(dataPoints) {
                     if (dataPoints.isEmpty()) return@pointerInput
-                    val leftMargin = 54f
+                    val leftMargin = 60f
                     val chartWidth = (size.width - leftMargin).coerceAtLeast(1f)
                     detectHorizontalDragGestures { change, _ ->
                         change.consume()
@@ -173,10 +174,10 @@ fun InteractiveMonthlyTrendChart(
 
             val w = size.width
             val h = size.height
-            val leftMargin = 54f
-            val rightMargin = 16f
-            val topMargin = 12f
-            val bottomMargin = 42f
+            val leftMargin = 60f
+            val rightMargin = 18f
+            val topMargin = 14f
+            val bottomMargin = 44f
             val chartWidth = (w - leftMargin - rightMargin).coerceAtLeast(1f)
             val chartHeight = (h - topMargin - bottomMargin).coerceAtLeast(1f)
 
@@ -188,7 +189,7 @@ fun InteractiveMonthlyTrendChart(
                 val yFactor = i.toFloat() / gridLinesCount.toFloat()
                 val gridY = topMargin + chartHeight * yFactor
                 drawLine(
-                    color = gridColor.copy(alpha = 0.55f),
+                    color = gridColor.copy(alpha = 0.62f),
                     start = Offset(leftMargin, gridY),
                     end = Offset(w - rightMargin, gridY),
                     strokeWidth = 1.5f,
@@ -199,18 +200,28 @@ fun InteractiveMonthlyTrendChart(
                     textMeasurer = textMeasurer,
                     text = yValText,
                     style = axisStyle,
-                    topLeft = Offset(6f, gridY - 12f)
+                    topLeft = Offset(4f, gridY - 14f)
                 )
             }
 
             if (avgCount > 0.0) {
                 val avgY = topMargin + chartHeight - (chartHeight * (avgCount.toFloat() / yMaxVal.toFloat())).coerceIn(0f, chartHeight)
                 drawLine(
-                    color = lineColor.copy(alpha = 0.45f),
+                    color = lineColor.copy(alpha = 0.55f),
                     start = Offset(leftMargin, avgY),
                     end = Offset(w - rightMargin, avgY),
                     strokeWidth = 2f,
                     pathEffect = AVG_DASH_EFFECT
+                )
+                val avgLayout = textMeasurer.measure("avg", axisStyle.copy(color = headerAccent, fontWeight = FontWeight.SemiBold))
+                drawText(
+                    textMeasurer = textMeasurer,
+                    text = "avg",
+                    style = axisStyle.copy(color = headerAccent, fontWeight = FontWeight.SemiBold),
+                    topLeft = Offset(
+                        (w - rightMargin - avgLayout.size.width).coerceAtLeast(leftMargin),
+                        (avgY - avgLayout.size.height - 2f).coerceAtLeast(0f)
+                    )
                 )
             }
 
@@ -343,7 +354,8 @@ fun InteractiveDayOfWeekBarChart(
     val axisStyle = remember(secondaryTextColor, appFont) {
         TextStyle(
             color = secondaryTextColor,
-            fontSize = 10.sp,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.Medium,
             fontFamily = appFont
         )
     }
@@ -368,7 +380,7 @@ fun InteractiveDayOfWeekBarChart(
             Text(
                 text = summary,
                 fontFamily = appFont,
-                fontSize = 11.5.sp,
+                fontSize = 12.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = if (inspectedStat != null) summaryAccent else secondaryTextColor
             )
@@ -377,11 +389,11 @@ fun InteractiveDayOfWeekBarChart(
         Canvas(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(190.dp)
+                .height(198.dp)
                 .testTag("day_of_week_bar_chart")
                 .pointerInput(dataPoints) {
                     if (dataPoints.isEmpty()) return@pointerInput
-                    val leftMargin = 54f
+                    val leftMargin = 60f
                     val rightMargin = 12f
                     val chartWidth = (size.width - leftMargin - rightMargin).coerceAtLeast(1f)
                     detectTapGestures { offset ->
@@ -395,10 +407,10 @@ fun InteractiveDayOfWeekBarChart(
 
             val w = size.width
             val h = size.height
-            val leftMargin = 54f
+            val leftMargin = 60f
             val rightMargin = 12f
-            val topMargin = 10f
-            val bottomMargin = 42f
+            val topMargin = 28f
+            val bottomMargin = 44f
             val chartWidth = (w - leftMargin - rightMargin).coerceAtLeast(1f)
             val chartHeight = (h - topMargin - bottomMargin).coerceAtLeast(1f)
 
@@ -409,7 +421,7 @@ fun InteractiveDayOfWeekBarChart(
                 val yFactor = i.toFloat() / 4f
                 val gridY = topMargin + chartHeight * yFactor
                 drawLine(
-                    color = gridColor.copy(alpha = 0.55f),
+                    color = gridColor.copy(alpha = 0.62f),
                     start = Offset(leftMargin, gridY),
                     end = Offset(w - rightMargin, gridY),
                     strokeWidth = 1.5f,
@@ -420,12 +432,12 @@ fun InteractiveDayOfWeekBarChart(
                     textMeasurer = textMeasurer,
                     text = yValText,
                     style = axisStyle,
-                    topLeft = Offset(6f, gridY - 12f)
+                    topLeft = Offset(4f, gridY - 14f)
                 )
             }
 
             val stepX = chartWidth / dataPoints.size
-            val barSpacingFactor = 0.36f
+            val barSpacingFactor = 0.34f
             val barWidth = stepX * (1f - barSpacingFactor)
             val baselineY = topMargin + chartHeight
             val progressVal = animatedProgress.value
@@ -437,20 +449,52 @@ fun InteractiveDayOfWeekBarChart(
                 val barTop = baselineY - barHeight
 
                 val isHighlighted = index == inspectedIndex
-                val barColor = if (isHighlighted) primaryColor else primaryColor.copy(alpha = 0.32f)
+                val barColor = if (isHighlighted) primaryColor else primaryColor.copy(alpha = 0.48f)
 
                 drawRoundRect(
-                    color = barColor,
-                    topLeft = Offset(barLeft, barTop),
-                    size = Size(barWidth, barHeight),
+                    color = gridColor.copy(alpha = 0.16f),
+                    topLeft = Offset(barLeft, topMargin),
+                    size = Size(barWidth, chartHeight),
                     cornerRadius = CornerRadius(10f, 10f)
                 )
 
-                val layout = textMeasurer.measure(dp.dayName, axisStyle)
+                if (barHeight > 0f) {
+                    drawRoundRect(
+                        color = barColor,
+                        topLeft = Offset(barLeft, barTop),
+                        size = Size(barWidth, barHeight),
+                        cornerRadius = CornerRadius(10f, 10f)
+                    )
+                }
+
+                if (dp.count > 0) {
+                    val countStyle = axisStyle.copy(
+                        color = if (isHighlighted) summaryAccent else secondaryTextColor,
+                        fontWeight = if (isHighlighted) FontWeight.Bold else FontWeight.SemiBold,
+                        fontSize = 10.sp
+                    )
+                    val countLayout = textMeasurer.measure(dp.count.toString(), countStyle)
+                    drawText(
+                        textMeasurer = textMeasurer,
+                        text = dp.count.toString(),
+                        style = countStyle,
+                        topLeft = Offset(
+                            barLeft + (barWidth - countLayout.size.width) / 2f,
+                            (barTop - countLayout.size.height - 4f).coerceAtLeast(2f)
+                        )
+                    )
+                }
+
+                val dayLabelStyle = if (isHighlighted) {
+                    axisStyle.copy(color = summaryAccent, fontWeight = FontWeight.Bold)
+                } else {
+                    axisStyle
+                }
+                val layout = textMeasurer.measure(dp.dayName, dayLabelStyle)
                 drawText(
                     textMeasurer = textMeasurer,
                     text = dp.dayName,
-                    style = axisStyle,
+                    style = dayLabelStyle,
                     topLeft = Offset(barLeft + (barWidth - layout.size.width) / 2f, baselineY + 10f)
                 )
             }

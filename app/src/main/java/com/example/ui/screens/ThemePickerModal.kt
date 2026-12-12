@@ -316,6 +316,7 @@ fun ThemePickerModal(
                             gridState.scrollToItem(0)
                         }
 
+                        val navBarBottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
                         LazyVerticalGrid(
                             state = gridState,
                             columns = GridCells.Fixed(2),
@@ -323,7 +324,7 @@ fun ThemePickerModal(
                                 .weight(1f)
                                 .padding(horizontal = 14.dp)
                                 .testTag("theme_picker_grid"),
-                            contentPadding = PaddingValues(top = 4.dp, bottom = 84.dp),
+                            contentPadding = PaddingValues(top = 4.dp, bottom = 84.dp + navBarBottomInset),
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                             verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {

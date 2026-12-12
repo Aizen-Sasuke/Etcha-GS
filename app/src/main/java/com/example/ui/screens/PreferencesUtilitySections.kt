@@ -228,10 +228,10 @@ fun PrefBackupCsvSection(
                             onSetAutoBackupCadence(cadenceKey)
                             Toast.makeText(context, "Automatic backups: $cadenceLabel", Toast.LENGTH_SHORT).show()
                         },
-                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp),
                         modifier = Modifier
                             .weight(1f)
-                            .heightIn(min = 40.dp)
+                            .heightIn(min = 48.dp)
                             .testTag("pref_autobackup_$cadenceKey")
                     ) {
                         Text(
@@ -267,17 +267,17 @@ fun PrefVacationSection(
             .testTag("pref_vacation_mode_card")
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.weight(1f).padding(end = 8.dp)
             ) {
                 Text(text = "🌴", fontSize = 20.sp)
-                Column {
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
                         text = "Vacation & Rest Mode",
                         color = palette.textPrimary,
@@ -289,7 +289,8 @@ fun PrefVacationSection(
                         text = "Status: ${VacationPauseHelper.formatVacationSummary(vacationState, effectiveToday)} · Protects streaks & pauses alerts",
                         color = palette.textSecondary,
                         fontFamily = appFont,
-                        fontSize = 11.sp
+                        fontSize = 11.5.sp,
+                        lineHeight = 15.sp
                     )
                 }
             }
@@ -343,7 +344,10 @@ fun PrefQuickTileSection(
             }
 
             Row(
-                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState())
+                    .padding(end = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 val autoSelected = quickTileTrackerId.isNullOrBlank()
@@ -352,13 +356,13 @@ fun PrefQuickTileSection(
                     palette = palette,
                     shape = RoundedCornerShape(10.dp),
                     onClick = { onSelectQuickTileTracker(null) },
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                    modifier = Modifier.heightIn(min = 36.dp)
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                    modifier = Modifier.heightIn(min = 48.dp)
                 ) {
                     Text(
                         text = "Auto (Selected)",
                         fontFamily = appFont,
-                        fontSize = 11.5.sp,
+                        fontSize = 12.sp,
                         fontWeight = if (autoSelected) FontWeight.Bold else FontWeight.Medium,
                         color = if (autoSelected) palette.onPrimary else palette.textSecondary
                     )
@@ -371,13 +375,13 @@ fun PrefQuickTileSection(
                         palette = palette,
                         shape = RoundedCornerShape(10.dp),
                         onClick = { onSelectQuickTileTracker(tr.id) },
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                        modifier = Modifier.heightIn(min = 36.dp)
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                        modifier = Modifier.heightIn(min = 48.dp)
                     ) {
                         Text(
                             text = "${tr.icon} ${tr.title}",
                             fontFamily = appFont,
-                            fontSize = 11.5.sp,
+                            fontSize = 12.sp,
                             fontWeight = if (isSel) FontWeight.Bold else FontWeight.Medium,
                             color = if (isSel) palette.onPrimary else palette.textPrimary
                         )
@@ -556,18 +560,31 @@ fun PrefGuideDemoSection(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .heightIn(min = 56.dp)
                 .clickable(onClick = onOpenOnboarding)
                 .padding(16.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(text = "💡", fontSize = 20.sp)
-                Column {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier.weight(1f).padding(end = 8.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(34.dp)
+                        .clip(CircleShape)
+                        .background(palette.subtleGlassSurface),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(text = "💡", fontSize = 16.sp)
+                }
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
                         text = "App Tutorial & Guide",
                         color = palette.textPrimary,
-                        fontSize = 14.sp,
+                        fontSize = 14.5.sp,
                         fontFamily = appFont,
                         fontWeight = FontWeight.Bold
                     )
@@ -575,7 +592,7 @@ fun PrefGuideDemoSection(
                         text = "Replay the feature walkthrough and tips",
                         color = palette.textSecondary,
                         fontFamily = appFont,
-                        fontSize = 11.sp
+                        fontSize = 11.5.sp
                     )
                 }
             }
@@ -592,18 +609,31 @@ fun PrefGuideDemoSection(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .heightIn(min = 56.dp)
                 .clickable(onClick = onToggleDemoTracker)
                 .padding(16.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(text = "🌱", fontSize = 20.sp)
-                Column {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier.weight(1f).padding(end = 8.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(34.dp)
+                        .clip(CircleShape)
+                        .background(palette.subtleGlassSurface),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(text = "🌱", fontSize = 16.sp)
+                }
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
                         text = if (isDemoTrackerLoaded) "Clear Sample Demo Tracker" else "Load Sample Demo Tracker",
                         color = palette.textPrimary,
-                        fontSize = 14.sp,
+                        fontSize = 14.5.sp,
                         fontFamily = appFont,
                         fontWeight = FontWeight.Bold
                     )
@@ -611,7 +641,8 @@ fun PrefGuideDemoSection(
                         text = if (isDemoTrackerLoaded) "Remove preloaded \"Morning Walk\" sample logs" else "Add \"Morning Walk\" with 45 days of organic logs",
                         color = palette.textSecondary,
                         fontFamily = appFont,
-                        fontSize = 11.sp
+                        fontSize = 11.5.sp,
+                        lineHeight = 15.sp
                     )
                 }
             }

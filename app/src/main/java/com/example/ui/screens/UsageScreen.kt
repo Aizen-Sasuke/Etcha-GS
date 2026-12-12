@@ -32,8 +32,9 @@ import com.example.ui.components.LiquidGlassCard
 import com.example.ui.components.LiquidGlassPill
 import com.example.ui.components.LiquidGlassTier
 import com.example.ui.components.LocalEtchaPalette
-import com.example.ui.components.LocalFloatingDockBottomPadding
 import com.example.ui.components.liquidGlassSurface
+import com.example.ui.components.recessedWell
+import com.example.ui.components.rememberFloatingContentBottomPadding
 import com.example.worker.ReminderManager
 import java.time.LocalDate
 
@@ -114,8 +115,7 @@ fun UsageScreen(
     val totalActiveDays = remember(filteredEntries) { filteredEntries.map { it.dateString }.distinct().size }
     val totalNotesCount = remember(filteredEntries) { filteredEntries.count { !it.notes.isNullOrBlank() } }
 
-    val navBottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    val listBottomClearance = LocalFloatingDockBottomPadding.current + navBottomInset
+    val listBottomClearance = rememberFloatingContentBottomPadding()
 
     CompositionLocalProvider(LocalEtchaPalette provides palette) {
         Box(
@@ -128,6 +128,7 @@ fun UsageScreen(
                     .fillMaxSize()
                     .widthIn(max = if (isTwoPane) 1040.dp else 640.dp)
                     .align(Alignment.TopCenter)
+                    .imePadding()
             ) {
                 Spacer(modifier = Modifier.height(12.dp))
 
@@ -141,7 +142,7 @@ fun UsageScreen(
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(text = "📜", fontSize = 24.sp)
-                        Column {
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Text(
                                 text = "History & Logs",
                                 fontFamily = appFont,
@@ -152,7 +153,7 @@ fun UsageScreen(
                             Text(
                                 text = "${filteredEntries.size} logs · ${activeTracker.title}",
                                 fontFamily = appFont,
-                                fontSize = 11.sp,
+                                fontSize = 11.5.sp,
                                 color = secondaryTextColor
                             )
                         }
@@ -164,7 +165,7 @@ fun UsageScreen(
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(DesignTokens.HeaderActionSize)
+                                .size(48.dp)
                                 .clip(CircleShape)
                                 .liquidGlassSurface(
                                     shape = CircleShape,
@@ -181,7 +182,7 @@ fun UsageScreen(
                                     Icons.Default.Add,
                                     contentDescription = "Add Past Log",
                                     tint = accentTextColor,
-                                    modifier = Modifier.size(18.dp)
+                                    modifier = Modifier.size(20.dp)
                                 )
                             }
                         }
@@ -190,7 +191,7 @@ fun UsageScreen(
                             onClick = { showJournalModal = true },
                             colors = ButtonDefaults.buttonColors(containerColor = primaryColor, contentColor = onPrimaryColor),
                             shape = RoundedCornerShape(14.dp),
-                            modifier = Modifier.heightIn(min = DesignTokens.HeaderActionSize),
+                            modifier = Modifier.heightIn(min = 48.dp),
                             contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
                         ) {
                             Text(
@@ -212,7 +213,8 @@ fun UsageScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .horizontalScroll(trackerScroll)
-                        .padding(vertical = 6.dp),
+                        .padding(vertical = 6.dp)
+                        .padding(end = 8.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     allTrackers.forEach { tracker ->
@@ -222,15 +224,15 @@ fun UsageScreen(
                             palette = palette,
                             shape = RoundedCornerShape(12.dp),
                             onClick = { viewModel.selectTracker(tracker.id) },
-                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                            modifier = Modifier.heightIn(min = 36.dp)
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                            modifier = Modifier.heightIn(min = 42.dp)
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Text(text = tracker.icon, fontSize = 13.sp)
+                                Text(text = tracker.icon, fontSize = 14.sp)
                                 Text(
                                     text = tracker.title,
                                     fontFamily = appFont,
-                                    fontSize = 12.sp,
+                                    fontSize = 12.5.sp,
                                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                                     color = if (isSelected) onPrimaryColor else textColor,
                                     maxLines = 1,
@@ -241,7 +243,8 @@ fun UsageScreen(
                     }
                 }
 
-                // Search Bar
+                // Search Bar framed in a recessed glass well
+                val searchShape = RoundedCornerShape(16.dp)
                 OutlinedTextField(
                     value = searchQuery,
                     onValueChange = { searchQuery = it },
@@ -249,7 +252,7 @@ fun UsageScreen(
                         Text(
                             "Search logs, notes, reflections...",
                             fontFamily = appFont,
-                            fontSize = 12.sp,
+                            fontSize = 12.5.sp,
                             color = secondaryTextColor
                         )
                     },
@@ -257,13 +260,13 @@ fun UsageScreen(
                         Icon(
                             Icons.Default.Search,
                             contentDescription = null,
-                            tint = secondaryTextColor,
-                            modifier = Modifier.size(18.dp)
+                            tint = if (searchQuery.isNotEmpty()) accentTextColor else secondaryTextColor,
+                            modifier = Modifier.size(19.dp)
                         )
                     },
                     trailingIcon = {
                         if (searchQuery.isNotEmpty()) {
-                            IconButton(onClick = { searchQuery = "" }, modifier = Modifier.size(44.dp)) {
+                            IconButton(onClick = { searchQuery = "" }, modifier = Modifier.size(48.dp)) {
                                 Icon(
                                     Icons.Default.Close,
                                     contentDescription = "Clear Search",
@@ -274,30 +277,31 @@ fun UsageScreen(
                         }
                     },
                     singleLine = true,
-                    shape = RoundedCornerShape(14.dp),
+                    shape = searchShape,
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedContainerColor = palette.subtleGlassSurface,
+                        focusedContainerColor = palette.neutralWell,
                         unfocusedContainerColor = palette.subtleGlassSurface,
                         focusedBorderColor = primaryColor,
-                        unfocusedBorderColor = palette.specularTopEdge,
+                        unfocusedBorderColor = borderColor.copy(alpha = 0.65f),
                         focusedTextColor = textColor,
                         unfocusedTextColor = textColor,
                         cursorColor = primaryColor
                     ),
-                    textStyle = androidx.compose.ui.text.TextStyle(fontFamily = appFont, fontSize = 13.sp),
+                    textStyle = androidx.compose.ui.text.TextStyle(fontFamily = appFont, fontSize = 13.5.sp),
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(vertical = 4.dp)
+                        .recessedWell(searchShape, isLight = !palette.isDark)
                 )
 
-                // Date Range & Tag Filter Chips
+                // Date Range Tabs
                 val rangeScroll = rememberScrollState()
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .horizontalScroll(rangeScroll)
-                        .padding(vertical = 4.dp),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        .padding(top = 4.dp, bottom = 2.dp, end = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     listOf("All Time", "This Month", "Last 30 Days", "This Year").forEach { tab ->
@@ -307,62 +311,81 @@ fun UsageScreen(
                             palette = palette,
                             shape = RoundedCornerShape(10.dp),
                             onClick = { selectedRangeTab = tab },
-                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
-                            modifier = Modifier.heightIn(min = 34.dp)
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                            modifier = Modifier.heightIn(min = 40.dp)
                         ) {
                             Text(
                                 text = tab,
                                 fontFamily = appFont,
-                                fontSize = 11.sp,
-                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
+                                fontSize = 11.5.sp,
+                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                                 color = if (isSelected) onPrimaryColor else secondaryTextColor,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
                         }
                     }
+                }
 
+                // Notes & Mood Filter Chips (always visible up-front so Notes Only never hides off-screen)
+                val moodScroll = rememberScrollState()
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(moodScroll)
+                        .padding(vertical = 4.dp)
+                        .padding(end = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     LiquidGlassPill(
                         selected = filterNotesOnly,
                         palette = palette,
                         shape = RoundedCornerShape(10.dp),
                         onClick = { filterNotesOnly = !filterNotesOnly },
-                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
-                        modifier = Modifier.heightIn(min = 34.dp)
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                        modifier = Modifier.heightIn(min = 44.dp)
                     ) {
                         Text(
                             text = "📝 Notes Only",
                             fontFamily = appFont,
-                            fontSize = 11.sp,
-                            fontWeight = if (filterNotesOnly) FontWeight.Bold else FontWeight.Normal,
-                            color = if (filterNotesOnly) onPrimaryColor else secondaryTextColor,
+                            fontSize = 11.5.sp,
+                            fontWeight = if (filterNotesOnly) FontWeight.Bold else FontWeight.SemiBold,
+                            color = if (filterNotesOnly) onPrimaryColor else textColor,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
                     }
 
-                    listOf("😊", "🔥", "⚡", "🧘", "🌧️").forEach { mood ->
+                    Box(
+                        modifier = Modifier
+                            .width(1.dp)
+                            .height(22.dp)
+                            .background(borderColor.copy(alpha = 0.45f))
+                    )
+
+                    listOf("😊", "🔥", "⚡", "🧘", "🌧️", "🎯").forEach { mood ->
                         val isMoodActive = selectedMoodFilter == mood
                         LiquidGlassPill(
                             selected = isMoodActive,
                             palette = palette,
                             shape = RoundedCornerShape(10.dp),
                             onClick = { selectedMoodFilter = if (isMoodActive) null else mood },
-                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
-                            modifier = Modifier.defaultMinSize(minWidth = 34.dp, minHeight = 34.dp)
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                            modifier = Modifier.defaultMinSize(minWidth = 44.dp, minHeight = 44.dp)
                         ) {
-                            Text(text = mood, fontSize = 12.sp)
+                            Text(text = mood, fontSize = 14.sp)
                         }
                     }
                 }
 
-                // Mini Summary Metric Bar
+                // Summary Metric Bar (Elevated tier for crisp visual separation from entries)
                 LiquidGlassCard(
                     palette = palette,
-                    tier = LiquidGlassTier.SUBTLE,
+                    tier = LiquidGlassTier.ELEVATED,
                     shape = DesignTokens.CardShape,
-                    accentGlow = false,
-                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
+                    accentGlow = true,
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 12.dp),
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(vertical = 4.dp)
@@ -375,31 +398,56 @@ fun UsageScreen(
                     ) {
                         Column(
                             horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(2.dp),
                             modifier = Modifier.weight(1f).padding(horizontal = 4.dp)
                         ) {
-                            Text("Active Days", fontFamily = appFont, fontSize = 10.sp, color = secondaryTextColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            AnimatedNumberText(value = totalActiveDays, fontFamily = appFont, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = textColor)
+                            Text("Active Days", fontFamily = appFont, fontSize = 10.5.sp, fontWeight = FontWeight.Medium, color = secondaryTextColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            AnimatedNumberText(value = totalActiveDays, fontFamily = appFont, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = textColor)
                         }
                         Box(modifier = Modifier.width(1.dp).fillMaxHeight().background(borderColor.copy(alpha = 0.45f)))
                         Column(
                             horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(2.dp),
                             modifier = Modifier.weight(1f).padding(horizontal = 4.dp)
                         ) {
-                            Text("Total Check-ins", fontFamily = appFont, fontSize = 10.sp, color = secondaryTextColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            AnimatedNumberText(value = totalLoggedCount, fontFamily = appFont, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = accentTextColor)
+                            Text("Total Check-ins", fontFamily = appFont, fontSize = 10.5.sp, fontWeight = FontWeight.Medium, color = secondaryTextColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            AnimatedNumberText(value = totalLoggedCount, fontFamily = appFont, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = accentTextColor)
                         }
                         Box(modifier = Modifier.width(1.dp).fillMaxHeight().background(borderColor.copy(alpha = 0.45f)))
                         Column(
                             horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(2.dp),
                             modifier = Modifier.weight(1f).padding(horizontal = 4.dp)
                         ) {
-                            Text("Journals & Notes", fontFamily = appFont, fontSize = 10.sp, color = secondaryTextColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            AnimatedNumberText(value = totalNotesCount, fontFamily = appFont, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = textColor)
+                            Text("Journals & Notes", fontFamily = appFont, fontSize = 10.5.sp, fontWeight = FontWeight.Medium, color = secondaryTextColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            AnimatedNumberText(value = totalNotesCount, fontFamily = appFont, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = textColor)
                         }
                     }
                 }
 
-                Spacer(modifier = Modifier.height(4.dp))
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 6.dp, bottom = 2.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "TIMELINE ENTRIES",
+                        fontFamily = appFont,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 0.6.sp,
+                        color = secondaryTextColor
+                    )
+                    Text(
+                        text = "${filteredEntries.size} showing",
+                        fontFamily = appFont,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = accentTextColor
+                    )
+                }
 
                 // Timeline List
                 if (filteredEntries.isEmpty()) {
@@ -504,16 +552,16 @@ fun UsageScreen(
                                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     IconButton(
                                         onClick = { if (editCount > 1) editCount-- },
-                                        modifier = Modifier.size(32.dp).clip(CircleShape).background(neutralWell)
+                                        modifier = Modifier.size(48.dp).clip(CircleShape).background(neutralWell)
                                     ) {
-                                        Text("-", fontSize = 16.sp, color = textColor, fontWeight = FontWeight.Bold)
+                                        Text("-", fontSize = 18.sp, color = textColor, fontWeight = FontWeight.Bold)
                                     }
-                                    Text("$editCount", fontFamily = appFont, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = accentTextColor)
+                                    Text("$editCount", fontFamily = appFont, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = accentTextColor)
                                     IconButton(
                                         onClick = { editCount++ },
-                                        modifier = Modifier.size(32.dp).clip(CircleShape).background(neutralWell)
+                                        modifier = Modifier.size(48.dp).clip(CircleShape).background(neutralWell)
                                     ) {
-                                        Text("+", fontSize = 16.sp, color = textColor, fontWeight = FontWeight.Bold)
+                                        Text("+", fontSize = 18.sp, color = textColor, fontWeight = FontWeight.Bold)
                                     }
                                 }
                             }
@@ -614,16 +662,16 @@ fun UsageScreen(
                                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     IconButton(
                                         onClick = { if (pastCount > 1) pastCount-- },
-                                        modifier = Modifier.size(32.dp).clip(CircleShape).background(neutralWell)
+                                        modifier = Modifier.size(48.dp).clip(CircleShape).background(neutralWell)
                                     ) {
-                                        Text("-", fontSize = 16.sp, color = textColor, fontWeight = FontWeight.Bold)
+                                        Text("-", fontSize = 18.sp, color = textColor, fontWeight = FontWeight.Bold)
                                     }
-                                    Text("$pastCount", fontFamily = appFont, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = accentTextColor)
+                                    Text("$pastCount", fontFamily = appFont, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = accentTextColor)
                                     IconButton(
                                         onClick = { pastCount++ },
-                                        modifier = Modifier.size(32.dp).clip(CircleShape).background(neutralWell)
+                                        modifier = Modifier.size(48.dp).clip(CircleShape).background(neutralWell)
                                     ) {
-                                        Text("+", fontSize = 16.sp, color = textColor, fontWeight = FontWeight.Bold)
+                                        Text("+", fontSize = 18.sp, color = textColor, fontWeight = FontWeight.Bold)
                                     }
                                 }
                             }
